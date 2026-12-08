@@ -3,9 +3,9 @@
 Work in small vertical slices. Each task must have tests and acceptance evidence.
 
 ## EPIC E0 — Foundation
-- [ ] E0.1 Bootstrap Laravel React TypeScript Inertia starter. (Laravel/React/Inertia bootstrapped; TypeScript pending)
-- [ ] E0.2 Configure PostgreSQL and verify migrations. (Connection verified; migrations pending)
-- [ ] E0.3 Configure formatter, test runner, frontend build, CI. (Pint, PHPUnit, and Vite build verified; CI and frontend gates pending)
+- [x] E0.1 Bootstrap Laravel React TypeScript Inertia starter.
+- [x] E0.2 Configure PostgreSQL and verify migrations. (ICU databases `eventra` and `eventra_test`; migrations verified)
+- [x] E0.3 Configure formatter, test runner, frontend build, CI. (Pint, PHPUnit on PostgreSQL, `tsc`, Vite build, GitHub Actions)
 - [x] E0.4 Install Laravel Boost and verify OpenCode MCP connection.
 - [x] E0.5 Add AGENTS.md and project-specific AI guidelines.
 
