@@ -149,62 +149,43 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 
 # AGENTS.md — Eventra Engineering Contract
 
-## Mission
-Build Eventra as a secure, maintainable event management and free digital ticketing application. Follow the documentation in `docs/` before implementation.
+## Repo reality check
+- Eventra is an event management + free QR-ticketing app. The installed majors are newer than most examples: Laravel 13, Inertia Laravel 3 / Inertia React 3, React 19, Tailwind 4, Vite 8, PHPUnit 12, PHP 8.3+. Verify in `composer.lock` and `package.json`; do not copy Laravel 10/11 or Inertia 1/2 APIs.
+- `docs/` is the product source of truth; `README.md` is the stock Laravel readme. Start with `docs/PRD.md`, then `domain-rules.md` (lifecycle invariants), `database.md` (schema/indexes), `security.md`, `testing.md`, and `architecture.md`. ADRs live in `docs/adr/`.
+- Code is still at backlog E0 (`docs/backlog.md`): skeleton + Inertia wiring only. No auth, events, registrations, tickets, or check-ins exist yet. Read the matching PRD/domain section before inventing schema.
+- `.ai/rules/` does not exist. Project guidance is in `.ai/guidelines/eventra-domain.md` and `.ai/skills/eventra-implementation/SKILL.md`; Boost skills are in `.agents/skills/`.
 
-## Mandatory first steps
-- Inspect repository structure, `composer.json`, `composer.lock`, `package.json`, and lockfile.
-- Read relevant documentation before editing.
-- Use Laravel Boost documentation search for Laravel/package-specific questions when available.
-- Use Context7 or official version-matched docs for external libraries when needed.
-- Do not assume a package, command, API, or version exists. Verify it.
+## Commands
+- `composer run dev` / `php artisan dev` — Pao (`laravel/pao`) runs `artisan serve`, `queue:listen`, and `npm run dev` together. Don't start three terminals manually.
+- `npm run dev` / `npm run build` — Vite only.
+- `php artisan test --compact` — full PHPUnit suite (this project does not use Pest).
+- Single test: `php artisan test --compact --filter=testName`, or pass a file such as `php artisan test tests/Feature/FooTest.php`.
+- `vendor/bin/pint --dirty --format agent` — format changed PHP after edits.
+- `composer test` — clears config, then runs the suite.
+- `composer run setup` — full bootstrap (install, `.env`, key, `migrate --force`, `npm install --ignore-scripts`, build).
+- No CI (`.github` absent), ESLint/Prettier, `tsconfig.json`, or JS typecheck exist. Do not claim those checks ran.
 
-## Architecture rules
-- Laravel is the source of truth for business rules, authorization, validation, persistence, and workflow transitions.
-- Inertia is the server/client bridge. Do not create a separate REST API unless an approved requirement needs one.
-- React components must not contain authoritative business logic or direct database concerns.
-- Use Form Requests for validation and Policies/Gates for authorization.
-- Keep controllers thin. Put non-trivial use cases in focused Actions/Services or domain classes, not generic abstraction layers.
-- Use Eloquent relationships and explicit query scopes. Avoid N+1 queries.
-- Use database transactions for multi-step state changes.
-- Use queued jobs for non-blocking email/notifications where queue infrastructure is configured.
-- Keep PostgreSQL constraints/indexes aligned with `docs/database.md`.
+## Baseline and framework quirks
+- The baseline suite is currently red: `GET /` returns 500 because `resources/views/welcome.blade.php` was deleted while `routes/web.php` still returns `view('welcome')`. Confirm the baseline before attributing a failure to your change.
+- Local `.env` uses SQLite (`database/database.sqlite`); `phpunit.xml` forces in-memory SQLite; `docs/database.md` targets PostgreSQL. SQLite-passing tests do not prove `SELECT ... FOR UPDATE`/capacity concurrency behavior — those tests need a real PostgreSQL connection.
+- Tests are PHPUnit classes in `tests/Feature` and `tests/Unit`; generate with `php artisan make:test --phpunit Name`. `tests/TestCase.php` does not enable `RefreshDatabase` by default.
+- `resources/js/app.js` intentionally calls bare `createInertiaApp()`: the `@inertiajs/vite` plugin injects page imports. Do not add a manual `import.meta.glob` resolver.
+- Put pages in `resources/js/pages` (lowercase). Vite also resolves `./Pages`, but Inertia's server-side lookup (used by `assertInertia`) only checks the lowercase path.
+- `resources/views/app.blade.php` uses Inertia v3 Blade components `<x-inertia::head />` / `<x-inertia::app />`. Keep that pattern instead of v2 `@inertia`/`data-page` markup.
+- Frontend is JS/JSX today; `docs/` require TypeScript but no TS toolchain is installed. Adding one is a foundation change — confirm with the human first.
 
-## TypeScript and frontend rules
-- Use strict TypeScript. Avoid `any`; explain unavoidable exceptions.
-- Prefer typed Inertia props and shared page prop contracts.
-- Use reusable components only when reuse or consistency justifies them.
-- Forms must show validation, pending, success, empty, and error states where applicable.
-- Ensure keyboard accessibility, labels, focus visibility, and responsive layouts.
-- Do not use fake data in production paths. Seeders/factories are for development and tests.
+## Non-negotiable rules (from `docs/`)
+- Laravel owns validation, authorization, persistence, and workflow transitions. Inertia is transport only; React holds no authoritative business logic, and there is no separate REST API.
+- Use Form Requests + Policies/Gates, thin controllers, and multi-step use cases in `app/Actions/*` wrapped in DB transactions. Derive the actor from `auth()`, never from request-supplied IDs.
+- Registration: one active registration per attendee/event, capacity never exceeded under concurrency, ticket created in the same transaction. Check-in: atomic and exactly once; duplicate scans return `already_checked_in`.
+- QR: cryptographically secure opaque token, store only the hash (`qr_token_hash`), no PII, never log raw tokens, no sequential public ticket IDs.
+- Persist timestamps in UTC; store event timezone as an IANA string; render in the event timezone.
+- Migrations must be additive/reversible; never edit an applied migration; no destructive production commands.
+- Add feature tests for every workflow and authorization boundary; test IDOR by mutating route IDs.
+- Free tickets only. Paid features require an approved ADR plus PRD change.
+- Stay inside the assigned backlog slice; update `docs/backlog.md` and affected docs when behavior or invariants change.
 
-## Security rules
-- Never trust attendee-supplied user IDs, organizer IDs, event IDs, ticket status, or check-in status.
-- Derive actor identity from the authenticated server-side user.
-- Enforce organization/event ownership through Policies.
-- Never expose raw QR token values in logs or analytics.
-- Never store secrets in source control. Do not print `.env` contents.
-- Do not run destructive database commands or migrations against production.
-- Treat uploaded files as untrusted; validate type, size, and storage location.
-
-## Data and migrations
-- Prefer additive, reversible migrations.
-- Never edit an already-applied migration to change production schema; create a new migration.
-- Add foreign keys, unique constraints, check constraints, and indexes where appropriate.
-- Use UTC for persisted timestamps; retain event timezone as an IANA timezone identifier.
-- Avoid hard deletes for operational records unless explicitly specified.
-
-## Testing and quality gates
-- Add feature tests for every business workflow and authorization boundary.
-- Add unit tests for isolated domain rules when useful.
-- Run formatter, static checks if configured, and relevant tests.
-- Do not claim tests pass unless they were actually executed and results observed.
-- Never weaken or delete tests merely to make a task pass.
-- Before completion, inspect `git diff` for unintended changes.
-
-## Agent behavior
-- Work only on the assigned task and its dependencies.
-- Do not implement unrelated backlog items.
-- If requirements conflict or are underspecified in a way that affects data/security/business behavior, stop and ask.
-- Do not make irreversible external actions without human approval.
-- Summarize: implementation, files changed, commands/tests run, results, risks, and follow-up tasks.
+## Verification and reporting
+- Run focused tests after each change, the full suite before finishing, Pint on changed PHP, and `npm run build` for frontend changes. Inspect `git diff` for unrelated edits.
+- Report exact commands and observed pass/fail results; never claim unexecuted checks.
+- `orchestrator/` defines the external task contract and quality gates. Match its output shape: summary, files changed, decisions, commands + outcomes, risks, doc/backlog updates, blockers.

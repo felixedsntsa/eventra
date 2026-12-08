@@ -1,0 +1,46 @@
+# Test Strategy
+
+## Backend feature tests (Pest/PHPUnit)
+- Authentication and protected routes.
+- Public discovery excludes draft/cancelled events.
+- Organizer can CRUD own event; cannot access another organizer's event.
+- Staff can access assigned check-in; cannot access unassigned event.
+- Attendee can view own ticket; cannot view another user's ticket.
+- Event publish validation and lifecycle transitions.
+- Registration open/closed/full/cancelled conditions.
+- Duplicate registration prevention.
+- Ticket issuance after successful registration.
+- Check-in valid/invalid/revoked/wrong-event/duplicate cases.
+- Admin-only category and moderation actions.
+- CSV export authorization and data minimization if included.
+
+## Database/concurrency tests
+- Run PostgreSQL-backed tests for capacity allocation under concurrent requests.
+- Assert capacity is never exceeded.
+- Assert one ticket per registration.
+- Assert one successful check-in per ticket.
+- Validate foreign keys, unique constraints, and check constraints.
+
+## Frontend tests
+- Form validation and error rendering.
+- Loading/disabled states.
+- Event card and status rendering.
+- Ticket wallet empty/populated states.
+- Check-in result states.
+- Keyboard interaction for dialogs, menus, forms, and scanner fallback.
+
+## End-to-end tests
+- Organizer creates and publishes event.
+- Attendee registers and retrieves ticket.
+- Staff checks in ticket.
+- Second scan is rejected as already checked in.
+- Unauthorized user cannot access organizer/staff resources.
+
+## Quality gates
+- Run formatter.
+- Run static analysis if configured.
+- Run focused tests after each task.
+- Run full test suite before milestone completion.
+- Build frontend production bundle.
+- Inspect browser console and Laravel logs.
+- Record exact commands and outcomes; do not claim unexecuted checks passed.

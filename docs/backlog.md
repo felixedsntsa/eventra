@@ -1,0 +1,69 @@
+# Implementation Backlog
+
+Work in small vertical slices. Each task must have tests and acceptance evidence.
+
+## EPIC E0 — Foundation
+- [ ] E0.1 Bootstrap Laravel React TypeScript Inertia starter.
+- [ ] E0.2 Configure PostgreSQL and verify migrations.
+- [ ] E0.3 Configure formatter, test runner, frontend build, CI.
+- [ ] E0.4 Install Laravel Boost and verify OpenCode MCP connection.
+- [ ] E0.5 Add AGENTS.md and project-specific AI guidelines.
+
+## EPIC E1 — Identity and access
+- [ ] E1.1 Configure authentication and email verification policy.
+- [ ] E1.2 Add organizer profile model/migration/factory.
+- [ ] E1.3 Define roles and permission strategy.
+- [ ] E1.4 Add policies and authorization feature tests.
+- [ ] E1.5 Build organizer onboarding.
+
+## EPIC E2 — Event lifecycle
+- [ ] E2.1 Add category model/migration/seeder.
+- [ ] E2.2 Add event model, enum/status strategy, migration, constraints.
+- [ ] E2.3 Implement organizer event create/update actions.
+- [ ] E2.4 Implement publish/cancel transitions.
+- [ ] E2.5 Build event editor UI.
+- [ ] E2.6 Build public event listing/search/filter.
+- [ ] E2.7 Build event detail page.
+- [ ] E2.8 Add lifecycle and authorization tests.
+
+## EPIC E3 — Registration and tickets
+- [ ] E3.1 Add registration and ticket schema.
+- [ ] E3.2 Implement capacity-safe registration action.
+- [ ] E3.3 Implement duplicate registration protection.
+- [ ] E3.4 Implement opaque QR token issuance and hash storage.
+- [ ] E3.5 Build attendee ticket wallet/detail.
+- [ ] E3.6 Add registration/ticket feature tests.
+- [ ] E3.7 Add PostgreSQL concurrency test.
+
+## EPIC E4 — Check-in
+- [ ] E4.1 Add event staff assignments.
+- [ ] E4.2 Implement ticket verification action.
+- [ ] E4.3 Implement atomic check-in action and audit record.
+- [ ] E4.4 Build check-in UI and manual fallback.
+- [ ] E4.5 Add duplicate/invalid/wrong-event/unauthorized tests.
+
+## EPIC E5 — Organizer operations
+- [ ] E5.1 Build organizer dashboard metrics.
+- [ ] E5.2 Build participant list and search.
+- [ ] E5.3 Add authorized CSV export if retained.
+- [ ] E5.4 Add confirmation notifications.
+- [ ] E5.5 Add event analytics page.
+
+## EPIC E6 — Admin and release
+- [ ] E6.1 Build category administration.
+- [ ] E6.2 Build event/user moderation.
+- [ ] E6.3 Complete responsive/accessibility review.
+- [ ] E6.4 Complete security review.
+- [ ] E6.5 Configure deployment, backups, queue, scheduler, monitoring.
+- [ ] E6.6 Run full acceptance suite and release checklist.
+
+## Task completion template
+- Requirement/document references:
+- Scope:
+- Acceptance criteria:
+- Files expected:
+- Tests required:
+- Risks/dependencies:
+- Actual implementation:
+- Commands and test results:
+- Documentation updates:

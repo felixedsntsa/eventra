@@ -1,0 +1,46 @@
+# Domain Rules and Invariants
+
+## Event lifecycle
+- `draft` is private and editable by authorized organizer.
+- `published` is publicly discoverable if start/status rules allow.
+- `cancelled` is not registrable and must show cancellation state.
+- `completed` is not registrable.
+- Publishing requires valid title, description, schedule, timezone, registration window, capacity, and location/online details appropriate to event type.
+- End time must be after start time.
+- Registration open must be before or equal to registration close; both must be consistent with event schedule.
+- A published event should not silently change material details after registrations exist. Require explicit policy/confirmation and notify affected attendees when appropriate.
+
+## Registration
+- Only authenticated eligible attendees can register.
+- Registration window is inclusive/exclusive according to one documented convention; recommended: open at `registration_opens_at`, closed at `registration_closes_at` (registration allowed when now < close).
+- Event must be published, not cancelled/completed, and capacity must remain.
+- One active registration per attendee/event.
+- Capacity must never be exceeded, including concurrent requests.
+- Ticket is issued only after registration transaction succeeds.
+
+## Ticket
+- Ticket is associated with exactly one registration.
+- Public reference is non-sequential and safe to display.
+- QR token is unguessable and contains no personal information.
+- Revoked/cancelled tickets cannot check in.
+
+## Check-in
+- Only assigned event staff, organizer authorized for the event, or platform admin may check in.
+- A valid ticket can be checked in once.
+- Check-in is an atomic state transition.
+- A repeated scan returns `already_checked_in` and does not create a second check-in.
+- Wrong-event, invalid, revoked, and cancelled ticket states are rejected.
+- Store actor and timestamp for every successful check-in.
+
+## Authorization
+- Organizer can access only owned/assigned organizer resources.
+- Event staff can access only explicitly assigned event check-in operations.
+- Attendee can access only own registrations and tickets.
+- Platform admin privileges are enforced server-side.
+- Hiding a button is not authorization.
+
+## Time
+- Persist timestamps in UTC.
+- Store event timezone as an IANA timezone string.
+- Render event schedule in event timezone.
+- Define and test daylight-saving behavior for supported timezones.

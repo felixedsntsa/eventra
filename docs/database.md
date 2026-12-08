@@ -1,0 +1,84 @@
+# PostgreSQL Data Model
+
+## 1. Modeling conventions
+- Primary keys: bigint or UUID/ULID according to the starter project's convention. Choose one consistently; public identifiers must not expose sensitive sequential IDs.
+- Timestamps: store UTC; event timezone stored as IANA string.
+- Use foreign keys and explicit delete behavior.
+- Use unique constraints for invariants.
+- Add indexes based on actual query patterns; verify with query plans before speculative indexing.
+- Prefer normalized relational data. JSONB is for flexible metadata, not core relationships.
+
+## 2. Core entities
+### users
+`id`, `name`, `email` (unique), `password`, `email_verified_at`, timestamps.
+
+### organizer_profiles
+`id`, `user_id` (unique FK), `display_name`, `description` nullable, `logo_path` nullable, timestamps.
+Future path: replace/extend with organizations and organization_members when multi-user organizer teams are required.
+
+### categories
+`id`, `name`, `slug` (unique), `description` nullable, `is_active`, timestamps.
+
+### events
+`id`, `organizer_profile_id` FK, `category_id` FK nullable, `title`, `slug`, `summary`, `description`, `cover_image_path` nullable, `event_type`, `venue_name` nullable, `venue_address` nullable, `online_url` nullable/private, `starts_at`, `ends_at`, `timezone`, `registration_opens_at`, `registration_closes_at`, `capacity`, `status`, `published_at` nullable, `cancelled_at` nullable, timestamps.
+Constraints: starts_at < ends_at; capacity > 0; unique slug; valid event_type/status values. Consider unique slug globally or scoped, and decide explicitly.
+
+### event_staff
+`id`, `event_id` FK, `user_id` FK, `assigned_by` FK users, timestamps.
+Unique `(event_id, user_id)`.
+
+### registrations
+`id`, `event_id` FK, `attendee_id` FK users, `status` (`confirmed`, `cancelled`), `registered_at`, `cancelled_at` nullable, timestamps.
+Unique `(event_id, attendee_id)` for one registration record per attendee/event; re-registration policy must be explicitly decided. For MVP, cancelled registrations do not automatically permit a second registration unless the implementation intentionally supports reactivation.
+
+### tickets
+`id`, `registration_id` FK unique, `public_reference` unique, `qr_token_hash` unique, `status` (`valid`, `checked_in`, `revoked`), `issued_at`, `checked_in_at` nullable, timestamps.
+Store a hash of the raw random token where feasible. Show raw token only at issuance/QR rendering time; verification hashes submitted token and compares securely.
+
+### check_ins
+`id`, `ticket_id` FK unique, `event_id` FK, `checked_in_by` FK users, `checked_in_at`, `method` (`qr`, `manual`), timestamps.
+Unique ticket_id guarantees at most one successful check-in record.
+
+### activity_logs
+`id`, `actor_id` FK nullable, `event_id` FK nullable, `action`, `subject_type`, `subject_id`, `metadata` JSONB nullable, `created_at`.
+Do not store passwords, raw QR tokens, access tokens, or unnecessary personal data.
+
+## 3. Relationships
+- User has one organizer profile (MVP assumption).
+- Organizer profile has many events.
+- Category has many events.
+- Event has many registrations, event staff, and check-ins.
+- User has many registrations as attendee.
+- Registration has one ticket.
+- Ticket has zero or one check-in.
+- User can be assigned as staff to many events.
+
+## 4. Critical indexes
+- `events(status, starts_at)`
+- `events(category_id, starts_at)` where query patterns justify it
+- `events(slug)` unique
+- `registrations(event_id, status)`
+- `registrations(attendee_id, created_at)`
+- unique `registrations(event_id, attendee_id)`
+- unique `tickets(public_reference)`
+- unique `tickets(qr_token_hash)`
+- unique `check_ins(ticket_id)`
+- `event_staff(event_id, user_id)` unique
+
+## 5. Capacity correctness
+Registration must run in a transaction. Lock the event row (`SELECT ... FOR UPDATE`) or use a proven atomic capacity counter strategy. Re-check publication status, registration window, and capacity inside the transaction. Create registration and ticket before commit. Add concurrency tests using PostgreSQL in CI/staging; SQLite tests alone do not prove PostgreSQL locking behavior.
+
+## 6. QR token lifecycle
+- Generate cryptographically secure random token server-side.
+- Persist only token hash where practical.
+- QR payload contains opaque token or signed opaque URL.
+- Verification hashes submitted token and looks up ticket.
+- Never log QR token or include it in analytics.
+- Revoke token/ticket when registration is cancelled or event policy requires it.
+
+## 7. Decisions requiring confirmation
+- Re-registration after cancellation: disallow or reactivate existing registration.
+- Event slug uniqueness: global or organizer-scoped.
+- Whether event staff can be users without attendee accounts.
+- Whether one user can manage multiple organizer organizations.
+- Data retention and deletion policy.
