@@ -21,6 +21,12 @@
 - Assert one successful check-in per ticket.
 - Validate foreign keys, unique constraints, and check constraints.
 
+## Local PostgreSQL test database
+- Create a separate `eventra_test` database with the same ICU settings as `eventra`.
+- Copy `.env` to `.env.testing`, set `APP_ENV=testing` and `DB_DATABASE=eventra_test`, and use array/sync drivers for cache, queue, mail, and sessions.
+- Run `php artisan migrate --env=testing` once before running tests.
+- Tests refuse to run against any database whose name does not end with `_test`.
+
 ## Frontend tests
 - Form validation and error rendering.
 - Loading/disabled states.
