@@ -146,3 +146,65 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 - Run `vendor/bin/phpunit` to call the test runner directly. It accepts the same file path and `--filter=testName` arguments.
 
 </laravel-boost-guidelines>
+
+# AGENTS.md — Eventra Engineering Contract
+
+## Mission
+Build Eventra as a secure, maintainable event management and free digital ticketing application. Follow the documentation in `docs/` before implementation.
+
+## Mandatory first steps
+- Inspect repository structure, `composer.json`, `composer.lock`, `package.json`, and lockfile.
+- Read relevant documentation before editing.
+- Use Laravel Boost documentation search for Laravel/package-specific questions when available.
+- Use Context7 or official version-matched docs for external libraries when needed.
+- Do not assume a package, command, API, or version exists. Verify it.
+
+## Architecture rules
+- Laravel is the source of truth for business rules, authorization, validation, persistence, and workflow transitions.
+- Inertia is the server/client bridge. Do not create a separate REST API unless an approved requirement needs one.
+- React components must not contain authoritative business logic or direct database concerns.
+- Use Form Requests for validation and Policies/Gates for authorization.
+- Keep controllers thin. Put non-trivial use cases in focused Actions/Services or domain classes, not generic abstraction layers.
+- Use Eloquent relationships and explicit query scopes. Avoid N+1 queries.
+- Use database transactions for multi-step state changes.
+- Use queued jobs for non-blocking email/notifications where queue infrastructure is configured.
+- Keep PostgreSQL constraints/indexes aligned with `docs/database.md`.
+
+## TypeScript and frontend rules
+- Use strict TypeScript. Avoid `any`; explain unavoidable exceptions.
+- Prefer typed Inertia props and shared page prop contracts.
+- Use reusable components only when reuse or consistency justifies them.
+- Forms must show validation, pending, success, empty, and error states where applicable.
+- Ensure keyboard accessibility, labels, focus visibility, and responsive layouts.
+- Do not use fake data in production paths. Seeders/factories are for development and tests.
+
+## Security rules
+- Never trust attendee-supplied user IDs, organizer IDs, event IDs, ticket status, or check-in status.
+- Derive actor identity from the authenticated server-side user.
+- Enforce organization/event ownership through Policies.
+- Never expose raw QR token values in logs or analytics.
+- Never store secrets in source control. Do not print `.env` contents.
+- Do not run destructive database commands or migrations against production.
+- Treat uploaded files as untrusted; validate type, size, and storage location.
+
+## Data and migrations
+- Prefer additive, reversible migrations.
+- Never edit an already-applied migration to change production schema; create a new migration.
+- Add foreign keys, unique constraints, check constraints, and indexes where appropriate.
+- Use UTC for persisted timestamps; retain event timezone as an IANA timezone identifier.
+- Avoid hard deletes for operational records unless explicitly specified.
+
+## Testing and quality gates
+- Add feature tests for every business workflow and authorization boundary.
+- Add unit tests for isolated domain rules when useful.
+- Run formatter, static checks if configured, and relevant tests.
+- Do not claim tests pass unless they were actually executed and results observed.
+- Never weaken or delete tests merely to make a task pass.
+- Before completion, inspect `git diff` for unintended changes.
+
+## Agent behavior
+- Work only on the assigned task and its dependencies.
+- Do not implement unrelated backlog items.
+- If requirements conflict or are underspecified in a way that affects data/security/business behavior, stop and ask.
+- Do not make irreversible external actions without human approval.
+- Summarize: implementation, files changed, commands/tests run, results, risks, and follow-up tasks.
