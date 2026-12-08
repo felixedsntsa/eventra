@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="252" height="64" viewBox="0 0 252 64" fill="none">
+  <g id="eventra-logo-horizontal">
+    <g id="eventra-symbol" transform="translate(8, 8)">
+      <path id="pass-chassis" d="M11 4H27A3 3 0 0 1 30 7V11A3 3 0 0 1 27 14H19A3 3 0 0 0 16 17V31A3 3 0 0 0 19 34H41A3 3 0 0 1 44 37V41A3 3 0 0 1 41 44H11A7 7 0 0 1 4 37V28.5A4.5 4.5 0 0 0 4 19.5V11A7 7 0 0 1 11 4Z" fill="#FFFFFF"/>
+      <rect id="access-bar" x="20" y="19" width="18" height="10" rx="3" fill="#7D72F6"/>
+      <rect id="qr-node" x="34" y="4" width="10" height="10" rx="3" fill="#49C5D9"/>
+    </g>
+    <g id="eventra-wordmark">
+      <text x="72" y="45" fill="#FFFFFF" font-family="'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif" font-weight="700" font-size="38" letter-spacing="-1.3">Eventra</text>
+    </g>
+  </g>
+</svg>

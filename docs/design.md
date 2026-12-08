@@ -100,6 +100,13 @@ Use CSS variables/theme tokens and the project's component system rather than sc
 
 Exact palette and font selection are a design decision to validate during implementation. Maintain WCAG AA contrast for text and controls.
 
+### Brand assets
+- Source files live in `public/images` and are served from stable absolute paths.
+- Horizontal logo: `public/images/logo/eventra-horizontal-light.svg` for light surfaces and `eventra-horizontal-dark.svg` for dark surfaces.
+- Favicons: `public/images/favicon/eventra-icon-indigo-16x16.png` for the light color scheme and `eventra-icon-white-16x16.png` for the dark color scheme, declared with `media="(prefers-color-scheme: ...)"`.
+- Use `EventraLogo` from `resources/js/components/EventraLogo.tsx` instead of hard-coding asset paths in pages. `tone="auto"` follows the color scheme; pass `tone="on-light"` or `tone="on-dark"` on surfaces whose background intentionally ignores the theme.
+- `public/favicon.ico` mirrors the indigo icon as a fallback for clients that ignore the media-aware links.
+
 ## 6. Components
 - `Button` with primary/secondary/ghost/destructive variants.
 - `Input`, `Textarea`, `Select`, `DateTimeField`.

@@ -1,4 +1,5 @@
 import { Head } from '@inertiajs/react'
+import EventraLogo from '../components/EventraLogo'
 
 type FeatureCardProps = {
     title: string
@@ -12,7 +13,7 @@ export default function Home() {
 
             <div className="min-h-screen bg-slate-950 text-slate-100">
                 <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
-                    <span className="text-lg font-semibold tracking-tight">Eventra</span>
+                    <EventraLogo tone="on-dark" className="h-8 w-auto sm:h-9" />
                     <span className="rounded-full border border-slate-700 px-3 py-1 text-xs font-medium text-slate-300">
                         Foundation baseline
                     </span>
