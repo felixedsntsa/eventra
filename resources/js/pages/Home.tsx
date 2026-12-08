@@ -1,5 +1,10 @@
 import { Head } from '@inertiajs/react'
 
+type FeatureCardProps = {
+    title: string
+    description: string
+}
+
 export default function Home() {
     return (
         <>
@@ -47,7 +52,7 @@ export default function Home() {
     )
 }
 
-function FeatureCard({ title, description }) {
+function FeatureCard({ title, description }: FeatureCardProps) {
     return (
         <article className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6">
             <h2 className="text-sm font-semibold text-slate-100">{title}</h2>
