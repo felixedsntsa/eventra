@@ -10,7 +10,9 @@
 
 ## 2. Core entities
 ### users
-`id`, `name`, `email` (unique), `password`, `email_verified_at`, timestamps.
+`id`, `name`, `email`, `password`, `email_verified_at`, `is_platform_admin` (default false), timestamps.
+Email is stored lowercase and protected by a unique index on `lower(email)`. `is_platform_admin`
+is not mass-assignable; see ADR 0005.
 
 ### organizer_profiles
 `id`, `user_id` (unique FK), `display_name`, `description` nullable, `logo_path` nullable, timestamps.

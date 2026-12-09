@@ -10,11 +10,11 @@ Work in small vertical slices. Each task must have tests and acceptance evidence
 - [x] E0.5 Add AGENTS.md and project-specific AI guidelines.
 
 ## EPIC E1 — Identity and access
-- [ ] E1.1 Configure authentication and email verification policy.
-- [ ] E1.2 Add organizer profile model/migration/factory.
-- [ ] E1.3 Define roles and permission strategy.
-- [ ] E1.4 Add policies and authorization feature tests.
-- [ ] E1.5 Build organizer onboarding.
+- [x] E1.1 Configure authentication and email verification policy. (Fortify: register, reset, verify; 2FA/passkeys/profile updates disabled)
+- [x] E1.2 Add organizer profile model/migration/factory.
+- [x] E1.3 Define roles and permission strategy. (Capability model: organizer profile ownership + `is_platform_admin`; ADR 0005)
+- [x] E1.4 Add policies and authorization feature tests. (`OrganizerProfilePolicy`, `access-platform-admin` gate, IDOR tests)
+- [x] E1.5 Build organizer onboarding. (Onboarding, dashboard, profile editor, auth-aware navigation)
 
 ## EPIC E2 — Event lifecycle
 - [ ] E2.1 Add category model/migration/seeder.

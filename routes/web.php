@@ -1,6 +1,28 @@
 <?php
 
+use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Organizer\DashboardController as OrganizerDashboardController;
+use App\Http\Controllers\Organizer\OnboardingController;
+use App\Http\Controllers\Organizer\ProfileController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 Route::get('/', fn () => Inertia::render('Home'))->name('home');
+
+Route::middleware(['auth', 'verified'])
+    ->prefix('organizer')
+    ->name('organizer.')
+    ->group(function () {
+        Route::get('/', OrganizerDashboardController::class)->name('dashboard');
+        Route::get('/onboarding', [OnboardingController::class, 'create'])->name('onboarding');
+        Route::post('/onboarding', [OnboardingController::class, 'store'])->name('onboarding.store');
+        Route::get('/profile/{organizerProfile}/edit', [ProfileController::class, 'edit'])->name('profile.edit');
+        Route::put('/profile/{organizerProfile}', [ProfileController::class, 'update'])->name('profile.update');
+    });
+
+Route::middleware(['auth', 'verified', 'can:access-platform-admin'])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(function () {
+        Route::get('/', AdminDashboardController::class)->name('dashboard');
+    });
