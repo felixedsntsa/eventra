@@ -22,8 +22,9 @@ Future path: replace/extend with organizations and organization_members when mul
 `id`, `name`, `slug` (unique), `description` nullable, `is_active`, timestamps.
 
 ### events
-`id`, `organizer_profile_id` FK, `category_id` FK nullable, `title`, `slug`, `summary`, `description`, `cover_image_path` nullable, `event_type`, `venue_name` nullable, `venue_address` nullable, `online_url` nullable/private, `starts_at`, `ends_at`, `timezone`, `registration_opens_at`, `registration_closes_at`, `capacity`, `status`, `published_at` nullable, `cancelled_at` nullable, timestamps.
-Constraints: starts_at < ends_at; capacity > 0; unique slug; valid event_type/status values. Consider unique slug globally or scoped, and decide explicitly.
+`id`, `organizer_profile_id` FK (cascade delete), `category_id` FK nullable (set null on delete), `title`, `slug` (globally unique), `summary` nullable, `description` nullable, `cover_image_path` nullable, `event_type`, `venue_name` nullable, `venue_address` nullable, `online_url` nullable/private, `starts_at`, `ends_at`, `timezone` (IANA), `registration_opens_at`, `registration_closes_at`, `capacity`, `status` default `draft`, `published_at` nullable, `cancelled_at` nullable, timestamps.
+Schedule, timezone, registration window, and capacity are nullable so a draft can be created incrementally; publishing validates that they are present. Domain instants use `timestamptz`.
+Constraints: `ends_at > starts_at` when both are present; `registration_closes_at >= registration_opens_at` when both are present; `capacity > 0` when present; `status` and `event_type` limited to their enum values; unique slug globally.
 
 ### event_staff
 `id`, `event_id` FK, `user_id` FK, `assigned_by` FK users, timestamps.
@@ -57,7 +58,8 @@ Do not store passwords, raw QR tokens, access tokens, or unnecessary personal da
 
 ## 4. Critical indexes
 - `events(status, starts_at)`
-- `events(category_id, starts_at)` where query patterns justify it
+- `events(category_id, starts_at)`
+- `events(organizer_profile_id, starts_at)`
 - `events(slug)` unique
 - `registrations(event_id, status)`
 - `registrations(attendee_id, created_at)`
@@ -80,7 +82,6 @@ Registration must run in a transaction. Lock the event row (`SELECT ... FOR UPDA
 
 ## 7. Decisions requiring confirmation
 - Re-registration after cancellation: disallow or reactivate existing registration.
-- Event slug uniqueness: global or organizer-scoped.
 - Whether event staff can be users without attendee accounts.
 - Whether one user can manage multiple organizer organizations.
 - Data retention and deletion policy.
