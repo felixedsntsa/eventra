@@ -20,7 +20,7 @@ Work in small vertical slices. Each task must have tests and acceptance evidence
 - [x] E2.1 Add category model/migration/seeder. (Category model, unique slug, active flag, factory, 10 seeded defaults)
 - [x] E2.2 Add event model, enum/status strategy, migration, constraints. (`EventStatus`/`EventType` enums, FK + check constraints, draft-nullable schedule fields, slug global unique)
 - [x] E2.3 Implement organizer event create/update actions. (`CreateEvent`/`UpdateEvent`, `EventPolicy`, Form Requests, store/update routes; editor UI follows in E2.5)
-- [ ] E2.4 Implement publish/cancel transitions.
+- [x] E2.4 Implement publish/cancel transitions. (`PublishEvent`/`CancelEvent` with row locks, publish completeness validation, transition policies)
 - [ ] E2.5 Build event editor UI.
 - [ ] E2.6 Build public event listing/search/filter.
 - [ ] E2.7 Build event detail page.

@@ -5,6 +5,7 @@
 - `published` is publicly discoverable if start/status rules allow.
 - `cancelled` is not registrable and must show cancellation state.
 - `completed` is not registrable.
+- Allowed transitions: `draft → published`, `draft → cancelled`, `published → cancelled`. `cancelled` and `completed` are terminal for organizers.
 - Publishing requires valid title, description, schedule, timezone, registration window, capacity, and location/online details appropriate to event type.
 - End time must be after start time.
 - Registration open must be before or equal to registration close; both must be consistent with event schedule.

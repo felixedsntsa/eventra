@@ -13,7 +13,7 @@ class EventPolicy
      */
     public function view(User $user, Event $event): bool
     {
-        return $user->isPlatformAdmin() || $this->ownsEvent($user, $event);
+        return $this->canManage($user, $event);
     }
 
     /**
@@ -35,6 +35,28 @@ class EventPolicy
 
         return $this->ownsEvent($user, $event)
             && in_array($event->status, [EventStatus::Draft, EventStatus::Published], true);
+    }
+
+    /**
+     * Determine whether the user can publish the event.
+     */
+    public function publish(User $user, Event $event): bool
+    {
+        return $this->canManage($user, $event) && $event->status === EventStatus::Draft;
+    }
+
+    /**
+     * Determine whether the user can cancel the event.
+     */
+    public function cancel(User $user, Event $event): bool
+    {
+        return $this->canManage($user, $event)
+            && in_array($event->status, [EventStatus::Draft, EventStatus::Published], true);
+    }
+
+    private function canManage(User $user, Event $event): bool
+    {
+        return $user->isPlatformAdmin() || $this->ownsEvent($user, $event);
     }
 
     private function ownsEvent(User $user, Event $event): bool

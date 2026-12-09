@@ -22,6 +22,8 @@ Route::middleware(['auth', 'verified'])
 
         Route::post('/events', [OrganizerEventController::class, 'store'])->name('events.store');
         Route::put('/events/{event}', [OrganizerEventController::class, 'update'])->name('events.update');
+        Route::post('/events/{event}/publish', [OrganizerEventController::class, 'publish'])->name('events.publish');
+        Route::post('/events/{event}/cancel', [OrganizerEventController::class, 'cancel'])->name('events.cancel');
     });
 
 Route::middleware(['auth', 'verified', 'can:access-platform-admin'])
