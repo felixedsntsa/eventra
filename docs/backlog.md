@@ -17,7 +17,7 @@ Work in small vertical slices. Each task must have tests and acceptance evidence
 - [x] E1.5 Build organizer onboarding. (Onboarding, dashboard, profile editor, auth-aware navigation)
 
 ## EPIC E2 — Event lifecycle
-- [ ] E2.1 Add category model/migration/seeder.
+- [x] E2.1 Add category model/migration/seeder. (Category model, unique slug, active flag, factory, 10 seeded defaults)
 - [ ] E2.2 Add event model, enum/status strategy, migration, constraints.
 - [ ] E2.3 Implement organizer event create/update actions.
 - [ ] E2.4 Implement publish/cancel transitions.
