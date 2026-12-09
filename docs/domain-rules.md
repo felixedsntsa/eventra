@@ -43,5 +43,6 @@
 ## Time
 - Persist timestamps in UTC.
 - Store event timezone as an IANA timezone string.
+- Interpret organizer-entered schedule and registration datetimes as wall time in the event timezone, then convert to UTC at the request boundary.
 - Render event schedule in event timezone.
 - Define and test daylight-saving behavior for supported timezones.

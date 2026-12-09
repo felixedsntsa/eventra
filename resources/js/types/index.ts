@@ -17,3 +17,56 @@ export type SharedProps = {
     }
     [key: string]: unknown
 }
+
+export type EventStatus = 'draft' | 'published' | 'cancelled' | 'completed'
+
+export type EventType = 'in_person' | 'online'
+
+export type CategoryOption = {
+    id: number
+    name: string
+}
+
+export type OrganizerEventSummary = {
+    id: number
+    title: string
+    status: EventStatus
+    status_label: string
+    event_type: EventType
+    starts_at_display: string | null
+    timezone: string | null
+    venue: string | null
+    capacity: number | null
+}
+
+export type EventFormData = {
+    id: number
+    title: string
+    slug: string
+    summary: string | null
+    description: string | null
+    category_id: number | null
+    event_type: EventType
+    venue_name: string | null
+    venue_address: string | null
+    online_url: string | null
+    starts_at_local: string | null
+    ends_at_local: string | null
+    timezone: string | null
+    registration_opens_at_local: string | null
+    registration_closes_at_local: string | null
+    capacity: number | null
+    status: EventStatus
+    status_label: string
+}
+
+export type Paginated<T> = {
+    data: T[]
+    current_page: number
+    last_page: number
+    from: number | null
+    to: number | null
+    total: number
+    prev_page_url: string | null
+    next_page_url: string | null
+}

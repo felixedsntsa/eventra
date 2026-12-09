@@ -11,6 +11,42 @@ use Illuminate\Validation\Validator;
 trait ValidatesEventInput
 {
     /**
+     * Treat zone-less datetime input as wall time in the event timezone and
+     * convert it to UTC before validation and persistence.
+     */
+    protected function prepareForValidation(): void
+    {
+        $timezone = $this->input('timezone');
+        $event = $this->route('event');
+
+        if ((! is_string($timezone) || $timezone === '') && $event instanceof Event) {
+            $timezone = $event->timezone;
+        }
+
+        if (! is_string($timezone) || $timezone === '') {
+            $timezone = config('app.timezone');
+        }
+
+        $pattern = '/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2})?$/';
+
+        foreach (['starts_at', 'ends_at', 'registration_opens_at', 'registration_closes_at'] as $field) {
+            $value = $this->input($field);
+
+            if (! is_string($value) || preg_match($pattern, $value) !== 1) {
+                continue;
+            }
+
+            try {
+                $this->merge([
+                    $field => Carbon::parse($value, $timezone)->utc()->format('Y-m-d H:i:s'),
+                ]);
+            } catch (\Throwable) {
+                // Leave the raw value so the timezone or date rule reports it.
+            }
+        }
+    }
+
+    /**
      * Validation rules shared by event create and update requests.
      *
      * @return array<string, array<int, mixed>>

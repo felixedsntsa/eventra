@@ -21,7 +21,7 @@ Work in small vertical slices. Each task must have tests and acceptance evidence
 - [x] E2.2 Add event model, enum/status strategy, migration, constraints. (`EventStatus`/`EventType` enums, FK + check constraints, draft-nullable schedule fields, slug global unique)
 - [x] E2.3 Implement organizer event create/update actions. (`CreateEvent`/`UpdateEvent`, `EventPolicy`, Form Requests, store/update routes; editor UI follows in E2.5)
 - [x] E2.4 Implement publish/cancel transitions. (`PublishEvent`/`CancelEvent` with row locks, publish completeness validation, transition policies)
-- [ ] E2.5 Build event editor UI.
+- [x] E2.5 Build event editor UI. (Event list, create/edit form with event-timezone datetime handling, publish/cancel actions, dashboard event summary)
 - [ ] E2.6 Build public event listing/search/filter.
 - [ ] E2.7 Build event detail page.
 - [ ] E2.8 Add lifecycle and authorization tests.

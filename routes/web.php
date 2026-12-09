@@ -21,6 +21,9 @@ Route::middleware(['auth', 'verified'])
         Route::put('/profile/{organizerProfile}', [ProfileController::class, 'update'])->name('profile.update');
 
         Route::post('/events', [OrganizerEventController::class, 'store'])->name('events.store');
+        Route::get('/events', [OrganizerEventController::class, 'index'])->name('events.index');
+        Route::get('/events/create', [OrganizerEventController::class, 'create'])->name('events.create');
+        Route::get('/events/{event}/edit', [OrganizerEventController::class, 'edit'])->name('events.edit');
         Route::put('/events/{event}', [OrganizerEventController::class, 'update'])->name('events.update');
         Route::post('/events/{event}/publish', [OrganizerEventController::class, 'publish'])->name('events.publish');
         Route::post('/events/{event}/cancel', [OrganizerEventController::class, 'cancel'])->name('events.cancel');

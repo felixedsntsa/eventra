@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Organizer;
 
+use App\Enums\EventStatus;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -26,6 +27,12 @@ class DashboardController extends Controller
                 'id' => $organizerProfile->id,
                 'display_name' => $organizerProfile->display_name,
                 'description' => $organizerProfile->description,
+            ],
+            'events' => [
+                'total' => $organizerProfile->events()->count(),
+                'published' => $organizerProfile->events()
+                    ->where('status', EventStatus::Published)
+                    ->count(),
             ],
         ]);
     }

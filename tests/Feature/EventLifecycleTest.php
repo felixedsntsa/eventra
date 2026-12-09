@@ -20,7 +20,7 @@ class EventLifecycleTest extends TestCase
 
         $this->actingAs($user)
             ->post("/organizer/events/{$event->id}/publish")
-            ->assertRedirect('/organizer')
+            ->assertRedirect("/organizer/events/{$event->id}/edit")
             ->assertSessionHasNoErrors();
 
         $event->refresh();
@@ -118,7 +118,7 @@ class EventLifecycleTest extends TestCase
 
         $this->actingAs($admin)
             ->post("/organizer/events/{$event->id}/publish")
-            ->assertRedirect('/organizer');
+            ->assertRedirect("/organizer/events/{$event->id}/edit");
 
         $this->assertSame(EventStatus::Published, $event->fresh()->status);
     }
@@ -160,7 +160,7 @@ class EventLifecycleTest extends TestCase
 
         $this->actingAs($user)
             ->post("/organizer/events/{$event->id}/cancel")
-            ->assertRedirect('/organizer');
+            ->assertRedirect('/organizer/events');
 
         $event->refresh();
 
@@ -176,7 +176,7 @@ class EventLifecycleTest extends TestCase
 
         $this->actingAs($user)
             ->post("/organizer/events/{$event->id}/cancel")
-            ->assertRedirect('/organizer');
+            ->assertRedirect('/organizer/events');
 
         $this->assertSame(EventStatus::Cancelled, $event->fresh()->status);
     }

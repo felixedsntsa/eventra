@@ -19,11 +19,11 @@ class OrganizerEventManagementTest extends TestCase
         $user = $this->organizer();
         $category = Category::factory()->create();
 
-        $this->actingAs($user)
-            ->post('/organizer/events', $this->payload(['category_id' => $category->id]))
-            ->assertRedirect('/organizer');
+        $response = $this->actingAs($user)
+            ->post('/organizer/events', $this->payload(['category_id' => $category->id]));
 
         $event = Event::firstOrFail();
+        $response->assertRedirect("/organizer/events/{$event->id}/edit");
 
         $this->assertSame($user->organizerProfile->id, $event->organizer_profile_id);
         $this->assertSame(EventStatus::Draft, $event->status);
@@ -37,9 +37,14 @@ class OrganizerEventManagementTest extends TestCase
         $user = $this->organizer();
         Event::factory()->create(['slug' => 'campus-hackathon']);
 
-        $this->actingAs($user)
-            ->post('/organizer/events', $this->payload())
-            ->assertRedirect('/organizer');
+        $response = $this->actingAs($user)
+            ->post('/organizer/events', $this->payload());
+
+        $event = Event::query()
+            ->where('organizer_profile_id', $user->organizerProfile->id)
+            ->firstOrFail();
+
+        $response->assertRedirect("/organizer/events/{$event->id}/edit");
 
         $this->assertDatabaseHas('events', [
             'organizer_profile_id' => $user->organizerProfile->id,
@@ -51,9 +56,11 @@ class OrganizerEventManagementTest extends TestCase
     {
         $user = $this->organizer();
 
-        $this->actingAs($user)
-            ->post('/organizer/events', $this->payload(['slug' => 'my-hackathon']))
-            ->assertRedirect('/organizer');
+        $response = $this->actingAs($user)
+            ->post('/organizer/events', $this->payload(['slug' => 'my-hackathon']));
+
+        $event = Event::where('slug', 'my-hackathon')->firstOrFail();
+        $response->assertRedirect("/organizer/events/{$event->id}/edit");
 
         $this->assertDatabaseHas('events', ['slug' => 'my-hackathon']);
     }
@@ -75,15 +82,15 @@ class OrganizerEventManagementTest extends TestCase
         $user = $this->organizer();
         $otherOrganizer = OrganizerProfile::factory()->create();
 
-        $this->actingAs($user)
+        $response = $this->actingAs($user)
             ->post('/organizer/events', $this->payload([
                 'organizer_profile_id' => $otherOrganizer->id,
                 'status' => 'published',
                 'published_at' => now()->toDateTimeString(),
-            ]))
-            ->assertRedirect('/organizer');
+            ]));
 
         $event = Event::firstOrFail();
+        $response->assertRedirect("/organizer/events/{$event->id}/edit");
 
         $this->assertSame($user->organizerProfile->id, $event->organizer_profile_id);
         $this->assertSame(EventStatus::Draft, $event->status);
@@ -177,7 +184,7 @@ class OrganizerEventManagementTest extends TestCase
                 'organizer_profile_id' => $otherOrganizer->id,
                 'status' => 'cancelled',
             ]))
-            ->assertRedirect('/organizer');
+            ->assertRedirect("/organizer/events/{$event->id}/edit");
 
         $event->refresh();
 
@@ -209,7 +216,7 @@ class OrganizerEventManagementTest extends TestCase
 
         $this->actingAs($admin)
             ->put("/organizer/events/{$event->id}", $this->payload(['title' => 'Moderated Title']))
-            ->assertRedirect('/organizer');
+            ->assertRedirect("/organizer/events/{$event->id}/edit");
 
         $this->assertDatabaseHas('events', [
             'id' => $event->id,
@@ -244,12 +251,33 @@ class OrganizerEventManagementTest extends TestCase
 
         $this->actingAs($user)
             ->put("/organizer/events/{$event->id}", $this->payload(['slug' => 'updated-slug']))
-            ->assertRedirect('/organizer');
+            ->assertRedirect("/organizer/events/{$event->id}/edit");
 
         $this->assertDatabaseHas('events', [
             'id' => $event->id,
             'slug' => 'updated-slug',
         ]);
+    }
+
+    public function test_datetime_inputs_are_converted_from_the_event_timezone_to_utc(): void
+    {
+        $user = $this->organizer();
+
+        $response = $this->actingAs($user)->post('/organizer/events', $this->payload([
+            'timezone' => 'Asia/Jakarta',
+            'starts_at' => '2026-12-20T10:00',
+            'ends_at' => '2026-12-20T18:00',
+            'registration_opens_at' => '2026-12-01T09:00',
+            'registration_closes_at' => '2026-12-19T23:00',
+        ]));
+
+        $event = Event::firstOrFail();
+        $response->assertRedirect("/organizer/events/{$event->id}/edit");
+
+        $this->assertSame('2026-12-20 03:00:00', $event->starts_at->utc()->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-12-20 11:00:00', $event->ends_at->utc()->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-12-01 02:00:00', $event->registration_opens_at->utc()->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-12-19 16:00:00', $event->registration_closes_at->utc()->format('Y-m-d H:i:s'));
     }
 
     private function organizer(): User
