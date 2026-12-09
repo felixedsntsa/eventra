@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Organizer\DashboardController as OrganizerDashboardController;
+use App\Http\Controllers\Organizer\EventController as OrganizerEventController;
 use App\Http\Controllers\Organizer\OnboardingController;
 use App\Http\Controllers\Organizer\ProfileController;
 use Illuminate\Support\Facades\Route;
@@ -18,6 +19,9 @@ Route::middleware(['auth', 'verified'])
         Route::post('/onboarding', [OnboardingController::class, 'store'])->name('onboarding.store');
         Route::get('/profile/{organizerProfile}/edit', [ProfileController::class, 'edit'])->name('profile.edit');
         Route::put('/profile/{organizerProfile}', [ProfileController::class, 'update'])->name('profile.update');
+
+        Route::post('/events', [OrganizerEventController::class, 'store'])->name('events.store');
+        Route::put('/events/{event}', [OrganizerEventController::class, 'update'])->name('events.update');
     });
 
 Route::middleware(['auth', 'verified', 'can:access-platform-admin'])
