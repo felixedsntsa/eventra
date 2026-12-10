@@ -3,6 +3,7 @@
 ## Event lifecycle
 - `draft` is private and editable by authorized organizer.
 - `published` is publicly discoverable if start/status rules allow.
+- Public discovery lists `published` events whose `ends_at` is still in the future; drafts, cancelled, and completed events are excluded.
 - `cancelled` is not registrable and must show cancellation state.
 - `completed` is not registrable.
 - Allowed transitions: `draft → published`, `draft → cancelled`, `published → cancelled`. `cancelled` and `completed` are terminal for organizers.

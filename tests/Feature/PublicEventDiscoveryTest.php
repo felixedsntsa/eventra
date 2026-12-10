@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\EventStatus;
+use App\Enums\EventType;
 use App\Models\Category;
 use App\Models\Event;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -128,6 +129,66 @@ class PublicEventDiscoveryTest extends TestCase
                 ->has('categories', 1)
                 ->where('categories.0.name', 'Active Category')
             );
+    }
+
+    public function test_type_filter_matches_the_event_type(): void
+    {
+        $this->publishedEvent(['title' => 'In Person Event']);
+        $this->publishedEvent([
+            'title' => 'Online Event',
+            'event_type' => EventType::Online,
+            'online_url' => 'https://example.com/join',
+            'venue_name' => null,
+            'venue_address' => null,
+        ]);
+
+        $this->get('/events?type=online')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('events.data', 1)
+                ->where('events.data.0.title', 'Online Event')
+                ->where('filters.type', 'online')
+            );
+    }
+
+    public function test_date_range_filters_by_event_start_date(): void
+    {
+        $early = $this->publishedEvent([
+            'title' => 'Early Event',
+            'starts_at' => now()->addWeek(),
+        ]);
+        $this->publishedEvent([
+            'title' => 'Late Event',
+            'starts_at' => now()->addWeeks(6),
+        ]);
+
+        $from = $early->starts_at->copy()->startOfDay()->toDateString();
+        $to = $early->starts_at->copy()->endOfDay()->toDateString();
+
+        $this->get("/events?from={$from}&to={$to}")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('events.data', 1)
+                ->where('events.data.0.title', 'Early Event')
+                ->where('filters.from', $from)
+                ->where('filters.to', $to)
+            );
+    }
+
+    public function test_invalid_type_is_rejected(): void
+    {
+        $this->from('/events')
+            ->get('/events?type=hybrid')
+            ->assertRedirect('/events')
+            ->assertSessionHasErrors('type');
+    }
+
+    public function test_to_date_must_not_be_before_the_from_date(): void
+    {
+        $this->from('/events')
+            ->get('/events?from=2026-12-20&to=2026-12-10')
+            ->assertRedirect('/events')
+            ->assertSessionHasErrors('to');
     }
 
     /**

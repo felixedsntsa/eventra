@@ -6,13 +6,16 @@ import FormField from '../../components/ui/FormField'
 import Input from '../../components/ui/Input'
 import Select from '../../components/ui/Select'
 import AppLayout from '../../layouts/AppLayout'
-import type { Paginated, PublicCategoryOption, PublicEventSummary } from '../../types'
+import type { EventType, Paginated, PublicCategoryOption, PublicEventSummary } from '../../types'
 
 type IndexProps = {
     events: Paginated<PublicEventSummary>
     filters: {
         q: string
         category: string | null
+        type: EventType | null
+        from: string | null
+        to: string | null
     }
     categories: PublicCategoryOption[]
 }
@@ -20,15 +23,26 @@ type IndexProps = {
 type FilterValues = {
     q: string
     category: string
+    type: EventType | ''
+    from: string
+    to: string
 }
 
 export default function Index({ events, filters, categories }: IndexProps) {
     const { data, setData, get, processing } = useForm<FilterValues>({
         q: filters.q,
         category: filters.category ?? '',
+        type: filters.type ?? '',
+        from: filters.from ?? '',
+        to: filters.to ?? '',
     })
 
-    const hasFilters = filters.q !== '' || filters.category !== null
+    const hasFilters =
+        filters.q !== '' ||
+        filters.category !== null ||
+        filters.type !== null ||
+        filters.from !== null ||
+        filters.to !== null
 
     function submit(formEvent: FormEvent<HTMLFormElement>) {
         formEvent.preventDefault()
@@ -41,8 +55,8 @@ export default function Index({ events, filters, categories }: IndexProps) {
 
             <div className="space-y-6">
                 <p className="max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-                    Browse published events that are still upcoming. Search by title, description, or venue, or
-                    narrow the list by category.
+                    Browse published events that are still upcoming. Search by title, description, venue, or
+                    address, then narrow the list by category, format, or start date.
                 </p>
 
                 <form
@@ -79,7 +93,40 @@ export default function Index({ events, filters, categories }: IndexProps) {
                             </Select>
                         </FormField>
 
-                        <div className="flex items-end gap-3">
+                        <FormField label="Format" htmlFor="type">
+                            <Select
+                                id="type"
+                                name="type"
+                                value={data.type}
+                                onChange={(inputEvent) => setData('type', inputEvent.target.value as EventType | '')}
+                            >
+                                <option value="">In person and online</option>
+                                <option value="in_person">In person</option>
+                                <option value="online">Online</option>
+                            </Select>
+                        </FormField>
+
+                        <FormField label="Starting from" htmlFor="from" hint="Start date, UTC.">
+                            <Input
+                                id="from"
+                                name="from"
+                                type="date"
+                                value={data.from}
+                                onChange={(inputEvent) => setData('from', inputEvent.target.value)}
+                            />
+                        </FormField>
+
+                        <FormField label="Starting before" htmlFor="to" hint="End of day, UTC.">
+                            <Input
+                                id="to"
+                                name="to"
+                                type="date"
+                                value={data.to}
+                                onChange={(inputEvent) => setData('to', inputEvent.target.value)}
+                            />
+                        </FormField>
+
+                        <div className="flex items-end gap-3 sm:col-span-2">
                             <Button type="submit" disabled={processing}>
                                 {processing ? 'Searching…' : 'Search'}
                             </Button>

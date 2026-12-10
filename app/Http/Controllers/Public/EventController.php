@@ -9,6 +9,7 @@ use App\Http\Requests\BrowseEventsRequest;
 use App\Models\Category;
 use App\Models\Event;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -22,6 +23,9 @@ class EventController extends Controller
         $filters = $request->validated();
         $search = trim((string) ($filters['q'] ?? ''));
         $categorySlug = $filters['category'] ?? null;
+        $type = $filters['type'] ?? null;
+        $from = $filters['from'] ?? null;
+        $to = $filters['to'] ?? null;
         $category = $categorySlug === null
             ? null
             : Category::query()->where('slug', $categorySlug)->first();
@@ -32,6 +36,9 @@ class EventController extends Controller
             ->where('ends_at', '>=', now())
             ->when($search !== '', fn (Builder $query) => $this->applySearch($query, $search))
             ->when($categorySlug !== null, fn (Builder $query) => $query->where('category_id', $category?->id ?? 0))
+            ->when($type !== null, fn (Builder $query) => $query->where('event_type', $type))
+            ->when($from !== null, fn (Builder $query) => $query->where('starts_at', '>=', Carbon::parse($from)->startOfDay()))
+            ->when($to !== null, fn (Builder $query) => $query->where('starts_at', '<=', Carbon::parse($to)->endOfDay()))
             ->orderBy('starts_at')
             ->paginate(12)
             ->withQueryString()
@@ -42,6 +49,9 @@ class EventController extends Controller
             'filters' => [
                 'q' => $search,
                 'category' => $categorySlug,
+                'type' => $type,
+                'from' => $from,
+                'to' => $to,
             ],
             'categories' => Category::query()
                 ->where('is_active', true)
