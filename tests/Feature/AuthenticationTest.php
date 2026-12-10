@@ -71,7 +71,7 @@ class AuthenticationTest extends TestCase
             'email' => 'New.Attendee@Example.COM',
             'password' => 'password',
             'password_confirmation' => 'password',
-        ])->assertRedirect('/');
+        ])->assertRedirect('/email/verify');
 
         $this->assertAuthenticated();
 

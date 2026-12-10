@@ -77,6 +77,21 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Post-Authentication Redirects
+    |--------------------------------------------------------------------------
+    |
+    | New users are signed in immediately, but organizer tools stay locked
+    | until the email address is verified. Send registration to the notice
+    | page instead of the home page.
+    |
+    */
+
+    'redirects' => [
+        'register' => '/email/verify',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Fortify Routes Prefix / Subdomain
     |--------------------------------------------------------------------------
     |

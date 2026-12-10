@@ -7,6 +7,14 @@ type VerifyEmailProps = {
     status?: string | null
 }
 
+const STATUS_MESSAGES: Record<string, string> = {
+    'verification-link-sent': 'A new verification link has been sent to your email address.',
+}
+
+function statusMessage(status: string): string {
+    return STATUS_MESSAGES[status] ?? status
+}
+
 export default function VerifyEmail({ status }: VerifyEmailProps) {
     const resend = useForm({})
     const logout = useForm({})
@@ -20,7 +28,7 @@ export default function VerifyEmail({ status }: VerifyEmailProps) {
 
             {status && (
                 <Alert tone="success" className="mb-4">
-                    {status}
+                    {statusMessage(status)}
                 </Alert>
             )}
 

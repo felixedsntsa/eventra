@@ -163,6 +163,7 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 - `vendor/bin/pint --dirty --format agent` — format changed PHP after edits.
 - `composer test` — clears config, then runs the suite.
 - `composer run setup` — full bootstrap (install, `.env`, key, `migrate --force`, `npm install --ignore-scripts`, build).
+- Local mail: Laragon Mailpit (SMTP `127.0.0.1:1025`, UI `http://localhost:8025`); `.env.example` defaults to it. Set `MAIL_MAILER=log` to write messages to `storage/logs/laravel.log` instead.
 - No CI (`.github` absent), ESLint/Prettier, `tsconfig.json`, or JS typecheck exist. Do not claim those checks ran.
 
 ## Baseline and framework quirks

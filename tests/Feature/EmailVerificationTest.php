@@ -33,6 +33,15 @@ class EmailVerificationTest extends TestCase
             ->assertRedirect('/email/verify');
     }
 
+    public function test_verified_users_are_redirected_away_from_the_verification_notice(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->get('/email/verify')
+            ->assertRedirect('/');
+    }
+
     public function test_email_can_be_verified_with_a_signed_url(): void
     {
         $user = User::factory()->unverified()->create();
