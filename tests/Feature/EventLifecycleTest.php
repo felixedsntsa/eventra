@@ -21,7 +21,8 @@ class EventLifecycleTest extends TestCase
         $this->actingAs($user)
             ->post("/organizer/events/{$event->id}/publish")
             ->assertRedirect("/organizer/events/{$event->id}/edit")
-            ->assertSessionHasNoErrors();
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('success', 'Event published.');
 
         $event->refresh();
 
@@ -45,6 +46,18 @@ class EventLifecycleTest extends TestCase
         $this->actingAs($user)
             ->post("/organizer/events/{$event->id}/publish")
             ->assertSessionHasErrors('description');
+    }
+
+    public function test_publish_requires_a_non_blank_title(): void
+    {
+        $user = $this->organizer();
+        $event = $this->eventFor($user, ['title' => '   ']);
+
+        $this->actingAs($user)
+            ->post("/organizer/events/{$event->id}/publish")
+            ->assertSessionHasErrors('title');
+
+        $this->assertSame(EventStatus::Draft, $event->fresh()->status);
     }
 
     public function test_publish_requires_schedule_timezone_registration_window_and_capacity(): void
@@ -160,7 +173,8 @@ class EventLifecycleTest extends TestCase
 
         $this->actingAs($user)
             ->post("/organizer/events/{$event->id}/cancel")
-            ->assertRedirect('/organizer/events');
+            ->assertRedirect('/organizer/events')
+            ->assertSessionHas('success', 'Event cancelled.');
 
         $event->refresh();
 
@@ -178,7 +192,32 @@ class EventLifecycleTest extends TestCase
             ->post("/organizer/events/{$event->id}/cancel")
             ->assertRedirect('/organizer/events');
 
-        $this->assertSame(EventStatus::Cancelled, $event->fresh()->status);
+        $event->refresh();
+
+        $this->assertSame(EventStatus::Cancelled, $event->status);
+        $this->assertNull($event->published_at);
+    }
+
+    public function test_a_cancelled_event_cannot_be_cancelled_again(): void
+    {
+        $user = $this->organizer();
+        $event = Event::factory()
+            ->published()
+            ->for($user->organizerProfile, 'organizerProfile')
+            ->create();
+
+        $this->actingAs($user)->post("/organizer/events/{$event->id}/cancel");
+
+        $cancelledAt = $event->fresh()->cancelled_at;
+
+        $this->actingAs($user)
+            ->post("/organizer/events/{$event->id}/cancel")
+            ->assertForbidden();
+
+        $event->refresh();
+
+        $this->assertSame(EventStatus::Cancelled, $event->status);
+        $this->assertTrue($event->cancelled_at->equalTo($cancelledAt));
     }
 
     public function test_another_organizer_cannot_cancel_the_event(): void

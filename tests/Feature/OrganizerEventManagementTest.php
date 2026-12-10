@@ -87,6 +87,7 @@ class OrganizerEventManagementTest extends TestCase
                 'organizer_profile_id' => $otherOrganizer->id,
                 'status' => 'published',
                 'published_at' => now()->toDateTimeString(),
+                'cancelled_at' => now()->toDateTimeString(),
             ]));
 
         $event = Event::firstOrFail();
@@ -95,6 +96,7 @@ class OrganizerEventManagementTest extends TestCase
         $this->assertSame($user->organizerProfile->id, $event->organizer_profile_id);
         $this->assertSame(EventStatus::Draft, $event->status);
         $this->assertNull($event->published_at);
+        $this->assertNull($event->cancelled_at);
     }
 
     public function test_draft_schedule_must_end_after_it_starts(): void
@@ -183,6 +185,8 @@ class OrganizerEventManagementTest extends TestCase
                 'capacity' => 250,
                 'organizer_profile_id' => $otherOrganizer->id,
                 'status' => 'cancelled',
+                'published_at' => now()->toDateTimeString(),
+                'cancelled_at' => now()->toDateTimeString(),
             ]))
             ->assertRedirect("/organizer/events/{$event->id}/edit");
 
@@ -192,6 +196,8 @@ class OrganizerEventManagementTest extends TestCase
         $this->assertSame(250, $event->capacity);
         $this->assertSame($user->organizerProfile->id, $event->organizer_profile_id);
         $this->assertSame(EventStatus::Draft, $event->status);
+        $this->assertNull($event->published_at);
+        $this->assertNull($event->cancelled_at);
     }
 
     public function test_another_organizer_cannot_update_the_event(): void

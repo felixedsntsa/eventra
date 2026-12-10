@@ -26,7 +26,7 @@ Work in small vertical slices. Each task must have tests and acceptance evidence
 - [x] E2.5 Build event editor UI. (Event list, create/edit form with event-timezone datetime handling, publish/cancel actions, dashboard event summary)
 - [x] E2.6 Build public event listing/search/filter. (Public `/events`, published + not ended, ILIKE search across title/summary/description/venue, category/format/date filters, pagination)
 - [x] E2.7 Build event detail page. (`/events/{slug}`, timezone-aware schedule, venue/online rules, organizer info, registration status)
-- [ ] E2.8 Add lifecycle and authorization tests.
+- [x] E2.8 Add lifecycle and authorization tests. (IDOR coverage across edit/update/publish/cancel, guest/no-profile/unverified boundaries, unknown IDs, published/completed update rules, admin publish/cancel limits, forged status timestamps, double cancel)
 
 ## EPIC E3 — Registration and tickets
 - [ ] E3.1 Add registration and ticket schema.
