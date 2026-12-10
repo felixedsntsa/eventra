@@ -89,3 +89,33 @@ export type PublicEventSummary = {
     venue: string | null
     capacity: number | null
 }
+
+export type RegistrationStatus = 'open' | 'not_open' | 'closed' | 'cancelled'
+
+export type PublicEventDetail = {
+    slug: string
+    title: string
+    summary: string | null
+    description: string | null
+    category: {
+        name: string
+        slug: string
+    } | null
+    event_type: EventType
+    status: EventStatus
+    status_label: string
+    starts_at_display: string | null
+    ends_at_display: string | null
+    registration_opens_at_display: string | null
+    registration_closes_at_display: string | null
+    timezone: string | null
+    venue_name: string | null
+    venue_address: string | null
+    capacity: number | null
+    organizer: {
+        display_name: string
+        description: string | null
+    } | null
+    registration_status: RegistrationStatus
+    registration_status_label: string
+}

@@ -5,6 +5,7 @@
 - `published` is publicly discoverable if start/status rules allow.
 - Public discovery lists `published` events whose `ends_at` is still in the future; drafts, cancelled, and completed events are excluded.
 - `cancelled` is not registrable and must show cancellation state.
+- A cancelled event that had been published keeps a public detail page so direct links explain the cancellation; it never appears in discovery. An event cancelled before it was ever published is not publicly reachable.
 - `completed` is not registrable.
 - Allowed transitions: `draft → published`, `draft → cancelled`, `published → cancelled`. `cancelled` and `completed` are terminal for organizers.
 - Publishing requires valid title, description, schedule, timezone, registration window, capacity, and location/online details appropriate to event type.

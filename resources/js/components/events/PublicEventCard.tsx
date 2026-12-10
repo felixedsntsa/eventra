@@ -1,3 +1,4 @@
+import { Link } from '@inertiajs/react'
 import type { PublicEventSummary } from '../../types'
 
 type PublicEventCardProps = {
@@ -21,7 +22,11 @@ export default function PublicEventCard({ event }: PublicEventCardProps) {
                 </span>
             </div>
 
-            <h2 className="mt-3 text-lg font-semibold tracking-tight">{event.title}</h2>
+            <h2 className="mt-3 text-lg font-semibold tracking-tight">
+                <Link href={`/events/${event.slug}`} className="hover:text-indigo-700 dark:hover:text-indigo-300">
+                    {event.title}
+                </Link>
+            </h2>
 
             <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
                 {event.summary ?? 'More details will be announced soon.'}
@@ -56,6 +61,13 @@ export default function PublicEventCard({ event }: PublicEventCardProps) {
                     </div>
                 )}
             </dl>
+
+            <Link
+                href={`/events/${event.slug}`}
+                className="mt-5 inline-flex text-sm font-semibold text-indigo-700 hover:text-indigo-600 dark:text-indigo-300 dark:hover:text-indigo-200"
+            >
+                View details →
+            </Link>
         </article>
     )
 }

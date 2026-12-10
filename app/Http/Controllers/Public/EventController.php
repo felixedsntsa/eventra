@@ -61,6 +61,52 @@ class EventController extends Controller
     }
 
     /**
+     * Show a published event, or a cancelled event that was previously published.
+     */
+    public function show(Event $event): Response
+    {
+        $isPubliclyReachable = $event->status === EventStatus::Published
+            || ($event->status === EventStatus::Cancelled && $event->published_at !== null);
+
+        abort_unless($isPubliclyReachable, 404);
+
+        $event->load(['category:id,name,slug', 'organizerProfile:id,display_name,description']);
+
+        $timezone = $event->timezone ?? config('app.timezone');
+        $registrationStatus = $this->registrationStatus($event, $timezone);
+
+        return Inertia::render('events/Show', [
+            'event' => [
+                'slug' => $event->slug,
+                'title' => $event->title,
+                'summary' => $event->summary,
+                'description' => $event->description,
+                'category' => $event->category === null ? null : [
+                    'name' => $event->category->name,
+                    'slug' => $event->category->slug,
+                ],
+                'event_type' => $event->event_type->value,
+                'status' => $event->status->value,
+                'status_label' => $event->status->label(),
+                'starts_at_display' => $this->displayDateTime($event->starts_at, $timezone),
+                'ends_at_display' => $this->displayDateTime($event->ends_at, $timezone),
+                'registration_opens_at_display' => $this->displayDateTime($event->registration_opens_at, $timezone),
+                'registration_closes_at_display' => $this->displayDateTime($event->registration_closes_at, $timezone),
+                'timezone' => $event->timezone,
+                'venue_name' => $event->venue_name,
+                'venue_address' => $event->venue_address,
+                'capacity' => $event->capacity,
+                'organizer' => $event->organizerProfile === null ? null : [
+                    'display_name' => $event->organizerProfile->display_name,
+                    'description' => $event->organizerProfile->description,
+                ],
+                'registration_status' => $registrationStatus['status'],
+                'registration_status_label' => $registrationStatus['label'],
+            ],
+        ]);
+    }
+
+    /**
      * Match the search term against public event fields.
      */
     private function applySearch(Builder $query, string $search): void
@@ -74,6 +120,37 @@ class EventController extends Controller
                 ->orWhereLike('venue_name', $term, false)
                 ->orWhereLike('venue_address', $term, false);
         });
+    }
+
+    /**
+     * @return array{status: string, label: string}
+     */
+    private function registrationStatus(Event $event, string $timezone): array
+    {
+        if ($event->status === EventStatus::Cancelled) {
+            return ['status' => 'cancelled', 'label' => 'Event cancelled'];
+        }
+
+        if ($event->registration_opens_at === null || $event->registration_closes_at === null) {
+            return ['status' => 'closed', 'label' => 'Registration is not available'];
+        }
+
+        if (now()->lt($event->registration_opens_at)) {
+            $opensAt = $this->displayDateTime($event->registration_opens_at, $timezone);
+
+            return ['status' => 'not_open', 'label' => "Registration opens {$opensAt}"];
+        }
+
+        if (now()->gte($event->registration_closes_at)) {
+            return ['status' => 'closed', 'label' => 'Registration closed'];
+        }
+
+        return ['status' => 'open', 'label' => 'Registration is open'];
+    }
+
+    private function displayDateTime(?Carbon $value, string $timezone): ?string
+    {
+        return $value?->copy()->setTimezone($timezone)->format('D, M j, Y g:i A');
     }
 
     /**

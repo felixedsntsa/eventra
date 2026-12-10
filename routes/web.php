@@ -12,6 +12,7 @@ use Inertia\Inertia;
 Route::get('/', fn () => Inertia::render('Home'))->name('home');
 
 Route::get('/events', [PublicEventController::class, 'index'])->name('events.index');
+Route::get('/events/{event:slug}', [PublicEventController::class, 'show'])->name('events.show');
 
 Route::middleware(['auth', 'verified'])
     ->prefix('organizer')
