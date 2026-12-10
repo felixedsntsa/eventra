@@ -33,6 +33,7 @@ Unique `(event_id, user_id)`.
 ### registrations
 `id`, `event_id` FK, `attendee_id` FK users, `status` (`confirmed`, `cancelled`), `registered_at`, `cancelled_at` nullable, timestamps.
 Unique `(event_id, attendee_id)` for one registration record per attendee/event; re-registration policy must be explicitly decided. For MVP, cancelled registrations do not automatically permit a second registration unless the implementation intentionally supports reactivation.
+MVP decision: the unique constraint is unconditional, so a cancelled registration still blocks a second registration; there is no reactivation flow yet.
 
 ### tickets
 `id`, `registration_id` FK unique, `public_reference` unique, `qr_token_hash` unique, `status` (`valid`, `checked_in`, `revoked`), `issued_at`, `checked_in_at` nullable, timestamps.

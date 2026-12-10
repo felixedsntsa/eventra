@@ -18,6 +18,7 @@
 - Registration window is inclusive/exclusive according to one documented convention; recommended: open at `registration_opens_at`, closed at `registration_closes_at` (registration allowed when now < close).
 - Event must be published, not cancelled/completed, and capacity must remain.
 - One active registration per attendee/event.
+- MVP decision: there is at most one registration record per attendee/event, enforced by a unique `(event_id, attendee_id)` constraint. Cancelling a registration does not permit re-registration; reactivation requires a future explicit decision.
 - Capacity must never be exceeded, including concurrent requests.
 - Ticket is issued only after registration transaction succeeds.
 

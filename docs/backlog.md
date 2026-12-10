@@ -29,7 +29,7 @@ Work in small vertical slices. Each task must have tests and acceptance evidence
 - [x] E2.8 Add lifecycle and authorization tests. (IDOR coverage across edit/update/publish/cancel, guest/no-profile/unverified boundaries, unknown IDs, published/completed update rules, admin publish/cancel limits, forged status timestamps, double cancel)
 
 ## EPIC E3 — Registration and tickets
-- [ ] E3.1 Add registration and ticket schema.
+- [x] E3.1 Add registration and ticket schema. (`registrations`, `tickets`, enums, constraints, factories, relations)
 - [ ] E3.2 Implement capacity-safe registration action.
 - [ ] E3.3 Implement duplicate registration protection.
 - [ ] E3.4 Implement opaque QR token issuance and hash storage.
