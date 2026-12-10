@@ -5,10 +5,13 @@ use App\Http\Controllers\Organizer\DashboardController as OrganizerDashboardCont
 use App\Http\Controllers\Organizer\EventController as OrganizerEventController;
 use App\Http\Controllers\Organizer\OnboardingController;
 use App\Http\Controllers\Organizer\ProfileController;
+use App\Http\Controllers\Public\EventController as PublicEventController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 Route::get('/', fn () => Inertia::render('Home'))->name('home');
+
+Route::get('/events', [PublicEventController::class, 'index'])->name('events.index');
 
 Route::middleware(['auth', 'verified'])
     ->prefix('organizer')

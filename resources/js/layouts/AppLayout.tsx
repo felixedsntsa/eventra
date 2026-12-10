@@ -28,33 +28,55 @@ export default function AppLayout({ title, children }: AppLayoutProps) {
                     </Link>
 
                     <nav className="flex flex-wrap items-center gap-2 text-sm font-medium">
-                        {user?.has_organizer_profile ? (
-                            <Link href="/organizer" className={navLinkClassName}>
-                                Organizer
-                            </Link>
-                        ) : (
-                            <Link href="/organizer/onboarding" className={navLinkClassName}>
-                                Become an organizer
-                            </Link>
-                        )}
-
-                        {user?.is_platform_admin && (
-                            <Link href="/admin" className={navLinkClassName}>
-                                Admin
-                            </Link>
-                        )}
-
-                        <span className="hidden text-slate-400 sm:inline">{user?.name}</span>
-
-                        <Link
-                            href="/logout"
-                            method="post"
-                            as="button"
-                            type="button"
-                            className="rounded-md border border-slate-300 px-3 py-1 text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
-                        >
-                            Log out
+                        <Link href="/events" className={navLinkClassName}>
+                            Explore events
                         </Link>
+
+                        {user === null ? (
+                            <>
+                                <Link href="/login" className={navLinkClassName}>
+                                    Sign in
+                                </Link>
+                                <Link
+                                    href="/register"
+                                    className="rounded-md bg-indigo-600 px-3 py-1 text-white transition hover:bg-indigo-500"
+                                >
+                                    Create account
+                                </Link>
+                            </>
+                        ) : (
+                            <>
+                                {user.email_verified && user.has_organizer_profile && (
+                                    <Link href="/organizer" className={navLinkClassName}>
+                                        Organizer
+                                    </Link>
+                                )}
+
+                                {user.email_verified && !user.has_organizer_profile && (
+                                    <Link href="/organizer/onboarding" className={navLinkClassName}>
+                                        Become an organizer
+                                    </Link>
+                                )}
+
+                                {user.is_platform_admin && (
+                                    <Link href="/admin" className={navLinkClassName}>
+                                        Admin
+                                    </Link>
+                                )}
+
+                                <span className="hidden text-slate-400 sm:inline">{user.name}</span>
+
+                                <Link
+                                    href="/logout"
+                                    method="post"
+                                    as="button"
+                                    type="button"
+                                    className="rounded-md border border-slate-300 px-3 py-1 text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                                >
+                                    Log out
+                                </Link>
+                            </>
+                        )}
                     </nav>
                 </div>
             </header>

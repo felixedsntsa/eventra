@@ -70,3 +70,22 @@ export type Paginated<T> = {
     prev_page_url: string | null
     next_page_url: string | null
 }
+
+export type PublicCategoryOption = {
+    slug: string
+    name: string
+}
+
+export type PublicEventSummary = {
+    id: number
+    slug: string
+    title: string
+    summary: string | null
+    category: string | null
+    category_slug: string | null
+    event_type: EventType
+    starts_at_display: string | null
+    timezone: string | null
+    venue: string | null
+    capacity: number | null
+}

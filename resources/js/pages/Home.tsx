@@ -24,6 +24,10 @@ export default function Home() {
                     <EventraLogo tone="on-dark" className="h-8 w-auto sm:h-9" />
 
                     <nav className="flex flex-wrap items-center gap-2 text-sm font-medium">
+                        <Link href="/events" className={navLinkClassName}>
+                            Explore events
+                        </Link>
+
                         {user === null ? (
                             <>
                                 <Link href="/login" className={navLinkClassName}>
@@ -114,6 +118,13 @@ export default function Home() {
                         </p>
 
                         <div className="mt-8 flex flex-wrap gap-3">
+                            <Link
+                                href="/events"
+                                className="rounded-lg border border-slate-700 px-5 py-2.5 text-sm font-semibold text-slate-200 transition hover:bg-slate-900"
+                            >
+                                Browse events
+                            </Link>
+
                             {user === null && (
                                 <Link
                                     href="/register"
