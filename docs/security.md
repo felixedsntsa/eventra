@@ -37,3 +37,8 @@
 - Restrict admin account creation and protect privileged operations.
 - Record sensitive administrative actions in audit logs.
 - Define data retention and account deletion process before production launch.
+
+## Admin bootstrap
+- Provision platform administrators only with `php artisan eventra:create-admin {email}`. The command creates a verified user or promotes an existing account and is idempotent.
+- `users.is_platform_admin` is never mass-assignable and no UI grants it.
+- Prefer the interactive password prompt. Use `--password` only for automation where shell history exposure is acceptable.

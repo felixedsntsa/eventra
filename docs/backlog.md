@@ -15,6 +15,8 @@ Work in small vertical slices. Each task must have tests and acceptance evidence
 - [x] E1.3 Define roles and permission strategy. (Capability model: organizer profile ownership + `is_platform_admin`; ADR 0005)
 - [x] E1.4 Add policies and authorization feature tests. (`OrganizerProfilePolicy`, `access-platform-admin` gate, IDOR tests)
 - [x] E1.5 Build organizer onboarding. (Onboarding, dashboard, profile editor, auth-aware navigation)
+- [x] E1.6 Configure local Mailpit and post-registration verification redirect. (Mailpit SMTP defaults, `/email/verify` redirect, friendly resend status)
+- [x] E1.7 Add platform admin bootstrap command. (`eventra:create-admin`, verified admin, idempotent promote)
 
 ## EPIC E2 — Event lifecycle
 - [x] E2.1 Add category model/migration/seeder. (Category model, unique slug, active flag, factory, 10 seeded defaults)
