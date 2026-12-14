@@ -22,7 +22,7 @@ class TicketTest extends TestCase
         $this->assertInstanceOf(Registration::class, $ticket->registration);
         $this->assertNotNull($ticket->issued_at);
         $this->assertNull($ticket->checked_in_at);
-        $this->assertSame(12, strlen($ticket->public_reference));
+        $this->assertMatchesRegularExpression('/^[A-HJ-NP-Z2-9]{10}$/', $ticket->public_reference);
         $this->assertSame(64, strlen($ticket->qr_token_hash));
     }
 

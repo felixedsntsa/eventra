@@ -32,7 +32,7 @@ Work in small vertical slices. Each task must have tests and acceptance evidence
 - [x] E3.1 Add registration and ticket schema. (`registrations`, `tickets`, enums, constraints, factories, relations)
 - [x] E3.2 Implement capacity-safe registration action. (`RegisterForEvent` locks the event row, re-checks status/window/capacity, issues a ticket in the same transaction; `POST /events/{slug}/register`)
 - [x] E3.3 Implement duplicate registration protection. (Pre-check under the event lock plus `UniqueConstraintViolationException` mapped to a duplicate validation error; scoped per event)
-- [ ] E3.4 Implement opaque QR token issuance and hash storage.
+- [x] E3.4 Implement opaque QR token issuance and hash storage. (HMAC-derived `v1.` token, SHA-256 hash only, wallet re-render, ADR 0006)
 - [ ] E3.5 Build attendee ticket wallet/detail.
 - [ ] E3.6 Add registration/ticket feature tests.
 - [ ] E3.7 Add PostgreSQL concurrency test.

@@ -28,6 +28,7 @@
 - Ticket is associated with exactly one registration.
 - Public reference is non-sequential and safe to display.
 - QR token is unguessable and contains no personal information.
+- Only the QR token hash is stored; the raw token is re-derived for display (see ADR 0006).
 - Revoked/cancelled tickets cannot check in.
 
 ## Check-in

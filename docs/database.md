@@ -38,6 +38,7 @@ MVP decision: the unique constraint is unconditional, so a cancelled registratio
 ### tickets
 `id`, `registration_id` FK unique, `public_reference` unique, `qr_token_hash` unique, `status` (`valid`, `checked_in`, `revoked`), `issued_at`, `checked_in_at` nullable, timestamps.
 Store a hash of the raw random token where feasible. Show raw token only at issuance/QR rendering time; verification hashes submitted token and compares securely.
+MVP implementation: `public_reference` is a random 10-character non-ambiguous code. The QR token is `v1.` plus an HMAC-SHA-256 of the reference using `APP_KEY`; only `sha256(token)` is stored in `qr_token_hash`, and the raw token is re-derived for rendering (see ADR 0006).
 
 ### check_ins
 `id`, `ticket_id` FK unique, `event_id` FK, `checked_in_by` FK users, `checked_in_at`, `method` (`qr`, `manual`), timestamps.

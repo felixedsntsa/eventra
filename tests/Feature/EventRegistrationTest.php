@@ -273,6 +273,7 @@ class EventRegistrationTest extends TestCase
 
         $this->assertSame(hash('sha256', $result['token']), $result['ticket']->qr_token_hash);
         $this->assertNotSame($result['token'], $result['ticket']->qr_token_hash);
+        $this->assertStringStartsWith('v1.', $result['token']);
         $this->assertMatchesRegularExpression('/^[A-HJ-NP-Z2-9]{10}$/', $result['ticket']->public_reference);
         $this->assertArrayNotHasKey('qr_token_hash', $result['ticket']->toArray());
         $this->assertDatabaseMissing('tickets', ['qr_token_hash' => $result['token']]);

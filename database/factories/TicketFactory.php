@@ -2,11 +2,11 @@
 
 namespace Database\Factories;
 
+use App\Actions\Tickets\TicketToken;
 use App\Enums\TicketStatus;
 use App\Models\Registration;
 use App\Models\Ticket;
 use Illuminate\Database\Eloquent\Factories\Factory;
-use Illuminate\Support\Str;
 
 /**
  * @extends Factory<Ticket>
@@ -20,10 +20,13 @@ class TicketFactory extends Factory
      */
     public function definition(): array
     {
+        $ticketToken = app(TicketToken::class);
+        $publicReference = $ticketToken->reference();
+
         return [
             'registration_id' => Registration::factory(),
-            'public_reference' => Str::upper(Str::random(12)),
-            'qr_token_hash' => hash('sha256', Str::random(40)),
+            'public_reference' => $publicReference,
+            'qr_token_hash' => $ticketToken->hash($ticketToken->for($publicReference)),
             'status' => TicketStatus::Valid,
             'issued_at' => now(),
             'checked_in_at' => null,

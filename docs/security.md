@@ -20,10 +20,11 @@
 
 ## QR and ticket security
 - Use cryptographically secure random tokens.
-- Prefer storing token hashes, not raw tokens.
+- Derive each token from the ticket's random `public_reference` and the application key with HMAC-SHA-256, then persist only `sha256(token)`. Re-render the raw token for display instead of storing it.
 - Never put PII in QR data.
 - Avoid token leakage in URLs/referrers/logs; if a URL token is used, apply no-referrer policy and avoid third-party assets on ticket pages.
 - Rate-limit invalid scans and consider audit/alerting for repeated abuse.
+- Rotating `APP_KEY` invalidates existing ticket QR tokens; re-issue tickets after a key rotation.
 
 ## Database and secrets
 - Least-privilege database credentials.
