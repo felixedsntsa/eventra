@@ -10,6 +10,7 @@ use App\Models\Event;
 use App\Models\Registration;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class EventRegistrationTest extends TestCase
@@ -94,6 +95,70 @@ class EventRegistrationTest extends TestCase
             ->assertSessionHasErrors('registration');
 
         $this->assertSame(1, Registration::where('attendee_id', $attendee->id)->count());
+    }
+
+    public function test_duplicate_protection_is_scoped_to_a_single_event(): void
+    {
+        $attendee = User::factory()->create();
+        $firstEvent = $this->openEvent();
+        $secondEvent = $this->openEvent();
+
+        $this->actingAs($attendee)
+            ->post("/events/{$firstEvent->slug}/register")
+            ->assertSessionHasNoErrors();
+
+        $this->actingAs($attendee)
+            ->post("/events/{$secondEvent->slug}/register")
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(2, Registration::where('attendee_id', $attendee->id)->count());
+        $this->assertDatabaseCount('tickets', 2);
+    }
+
+    public function test_a_duplicate_takes_precedence_over_a_full_event_message(): void
+    {
+        $event = $this->openEvent(['capacity' => 1]);
+        $attendee = User::factory()->create();
+        Registration::factory()->create([
+            'event_id' => $event->id,
+            'attendee_id' => $attendee->id,
+        ]);
+
+        $this->actingAs($attendee)
+            ->post("/events/{$event->slug}/register")
+            ->assertSessionHasErrors([
+                'registration' => 'You are already registered for this event.',
+            ]);
+    }
+
+    public function test_a_database_unique_violation_is_mapped_to_a_duplicate_error(): void
+    {
+        $event = $this->openEvent();
+        $attendee = User::factory()->create();
+
+        Registration::creating(function (Registration $registration): void {
+            DB::table('registrations')->insert([
+                'event_id' => $registration->event_id,
+                'attendee_id' => $registration->attendee_id,
+                'status' => 'confirmed',
+                'registered_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        });
+
+        try {
+            $this->actingAs($attendee)
+                ->post("/events/{$event->slug}/register")
+                ->assertSessionHasErrors([
+                    'registration' => 'You are already registered for this event.',
+                ]);
+        } finally {
+            Registration::flushEventListeners();
+        }
+
+        $this->assertDatabaseCount('registrations', 0);
+        $this->assertDatabaseCount('tickets', 0);
     }
 
     public function test_only_published_events_accept_registrations(): void

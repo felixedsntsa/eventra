@@ -9,6 +9,7 @@ use App\Models\Event;
 use App\Models\Registration;
 use App\Models\Ticket;
 use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -62,7 +63,14 @@ class RegisterForEvent
             $registration->event()->associate($event);
             $registration->attendee()->associate($attendee);
             $registration->status = RegistrationStatus::Confirmed;
-            $registration->save();
+
+            try {
+                $registration->save();
+            } catch (UniqueConstraintViolationException) {
+                throw ValidationException::withMessages([
+                    'registration' => 'You are already registered for this event.',
+                ]);
+            }
 
             $issuedTicket = $this->issueTicket->handle($registration);
 
