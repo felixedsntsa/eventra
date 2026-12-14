@@ -30,7 +30,7 @@ Work in small vertical slices. Each task must have tests and acceptance evidence
 
 ## EPIC E3 — Registration and tickets
 - [x] E3.1 Add registration and ticket schema. (`registrations`, `tickets`, enums, constraints, factories, relations)
-- [ ] E3.2 Implement capacity-safe registration action.
+- [x] E3.2 Implement capacity-safe registration action. (`RegisterForEvent` locks the event row, re-checks status/window/capacity, issues a ticket in the same transaction; `POST /events/{slug}/register`)
 - [ ] E3.3 Implement duplicate registration protection.
 - [ ] E3.4 Implement opaque QR token issuance and hash storage.
 - [ ] E3.5 Build attendee ticket wallet/detail.

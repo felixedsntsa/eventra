@@ -15,7 +15,7 @@ export type SharedProps = {
         success: string | null
         error: string | null
     }
-    [key: string]: unknown
+    errors: Record<string, string>
 }
 
 export type EventStatus = 'draft' | 'published' | 'cancelled' | 'completed'

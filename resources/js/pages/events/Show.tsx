@@ -1,7 +1,8 @@
-import { Head, Link } from '@inertiajs/react'
+import { Head, Link, useForm, usePage } from '@inertiajs/react'
 import EventStatusBadge from '../../components/events/EventStatusBadge'
+import Button from '../../components/ui/Button'
 import AppLayout from '../../layouts/AppLayout'
-import type { PublicEventDetail, RegistrationStatus } from '../../types'
+import type { PublicEventDetail, RegistrationStatus, SharedProps } from '../../types'
 
 type ShowProps = {
     event: PublicEventDetail
@@ -15,6 +16,14 @@ const REGISTRATION_STYLES: Record<RegistrationStatus, string> = {
 }
 
 export default function Show({ event }: ShowProps) {
+    const { auth, errors } = usePage<SharedProps>().props
+    const { post, processing } = useForm({})
+    const user = auth.user
+
+    function register() {
+        post(`/events/${event.slug}/register`, { preserveScroll: true })
+    }
+
     return (
         <AppLayout title={event.title}>
             <Head title={event.title} />
@@ -108,6 +117,36 @@ export default function Show({ event }: ShowProps) {
                                 <p className="mt-3 text-sm text-slate-700 dark:text-slate-300">
                                     {event.capacity} seats total
                                 </p>
+                            )}
+
+                            {event.registration_status === 'open' && (
+                                <div className="mt-4">
+                                    {user === null ? (
+                                        <Link
+                                            href="/login"
+                                            className="inline-flex items-center justify-center rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-500"
+                                        >
+                                            Sign in to register
+                                        </Link>
+                                    ) : !user.email_verified ? (
+                                        <Link
+                                            href="/email/verify"
+                                            className="inline-flex items-center justify-center rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-500"
+                                        >
+                                            Verify your email to register
+                                        </Link>
+                                    ) : (
+                                        <Button onClick={register} disabled={processing}>
+                                            {processing ? 'Registering…' : 'Register for free'}
+                                        </Button>
+                                    )}
+
+                                    {errors.registration && (
+                                        <p role="alert" className="mt-2 text-sm text-red-600 dark:text-red-400">
+                                            {errors.registration}
+                                        </p>
+                                    )}
+                                </div>
                             )}
                         </section>
 

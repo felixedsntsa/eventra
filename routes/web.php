@@ -6,6 +6,7 @@ use App\Http\Controllers\Organizer\EventController as OrganizerEventController;
 use App\Http\Controllers\Organizer\OnboardingController;
 use App\Http\Controllers\Organizer\ProfileController;
 use App\Http\Controllers\Public\EventController as PublicEventController;
+use App\Http\Controllers\Public\RegistrationController as PublicRegistrationController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -13,6 +14,10 @@ Route::get('/', fn () => Inertia::render('Home'))->name('home');
 
 Route::get('/events', [PublicEventController::class, 'index'])->name('events.index');
 Route::get('/events/{event:slug}', [PublicEventController::class, 'show'])->name('events.show');
+
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::post('/events/{event:slug}/register', [PublicRegistrationController::class, 'store'])->name('events.register');
+});
 
 Route::middleware(['auth', 'verified'])
     ->prefix('organizer')
