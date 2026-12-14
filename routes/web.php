@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Attendee\TicketController as AttendeeTicketController;
 use App\Http\Controllers\Organizer\DashboardController as OrganizerDashboardController;
 use App\Http\Controllers\Organizer\EventController as OrganizerEventController;
 use App\Http\Controllers\Organizer\OnboardingController;
@@ -17,6 +18,9 @@ Route::get('/events/{event:slug}', [PublicEventController::class, 'show'])->name
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/events/{event:slug}/register', [PublicRegistrationController::class, 'store'])->name('events.register');
+
+    Route::get('/my/tickets', [AttendeeTicketController::class, 'index'])->name('tickets.index');
+    Route::get('/my/tickets/{ticket:public_reference}', [AttendeeTicketController::class, 'show'])->name('tickets.show');
 });
 
 Route::middleware(['auth', 'verified'])

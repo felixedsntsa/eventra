@@ -92,6 +92,41 @@ export type PublicEventSummary = {
 
 export type RegistrationStatus = 'open' | 'not_open' | 'closed' | 'cancelled'
 
+export type TicketStatus = 'valid' | 'checked_in' | 'revoked'
+
+export type TicketFilter = 'upcoming' | 'past'
+
+export type AttendeeTicketSummary = {
+    reference: string
+    event_title: string
+    event_slug: string
+    starts_at_display: string | null
+    timezone: string | null
+    venue: string | null
+    ticket_status: TicketStatus
+    ticket_status_label: string
+}
+
+export type AttendeeTicketDetail = {
+    reference: string
+    status: TicketStatus
+    status_label: string
+    issued_at_display: string | null
+    checked_in_at_display: string | null
+    qr_data_uri: string
+    attendee_name: string
+    event: {
+        title: string
+        slug: string
+        starts_at_display: string | null
+        ends_at_display: string | null
+        timezone: string | null
+        event_type: EventType
+        venue_name: string | null
+        venue_address: string | null
+    }
+}
+
 export type PublicEventDetail = {
     slug: string
     title: string

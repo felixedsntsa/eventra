@@ -46,6 +46,12 @@ export default function AppLayout({ title, children }: AppLayoutProps) {
                             </>
                         ) : (
                             <>
+                                {user.email_verified && (
+                                    <Link href="/my/tickets" className={navLinkClassName}>
+                                        My tickets
+                                    </Link>
+                                )}
+
                                 {user.email_verified && user.has_organizer_profile && (
                                     <Link href="/organizer" className={navLinkClassName}>
                                         Organizer

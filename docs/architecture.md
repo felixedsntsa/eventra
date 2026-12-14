@@ -9,7 +9,7 @@
 - Testing: Pest/PHPUnit on backend; frontend test tooling selected from starter kit
 - Queue/cache: Laravel-supported driver appropriate to deployment
 - File storage: Laravel filesystem abstraction
-- QR generation: vetted maintained package or server-side library selected after compatibility review
+- QR generation: server-side SVG via `bacon/bacon-qr-code` (already installed with Fortify); the ticket page embeds it as a data URI, and only the token hash is stored.
 
 Do not pin package versions in this document. The actual lockfiles are authoritative.
 
