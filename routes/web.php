@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Attendee\TicketController as AttendeeTicketController;
 use App\Http\Controllers\Organizer\DashboardController as OrganizerDashboardController;
 use App\Http\Controllers\Organizer\EventController as OrganizerEventController;
+use App\Http\Controllers\Organizer\EventStaffController as OrganizerEventStaffController;
 use App\Http\Controllers\Organizer\OnboardingController;
 use App\Http\Controllers\Organizer\ProfileController;
 use App\Http\Controllers\Public\EventController as PublicEventController;
@@ -40,6 +41,10 @@ Route::middleware(['auth', 'verified'])
         Route::put('/events/{event}', [OrganizerEventController::class, 'update'])->name('events.update');
         Route::post('/events/{event}/publish', [OrganizerEventController::class, 'publish'])->name('events.publish');
         Route::post('/events/{event}/cancel', [OrganizerEventController::class, 'cancel'])->name('events.cancel');
+
+        Route::get('/events/{event}/staff', [OrganizerEventStaffController::class, 'index'])->name('events.staff.index');
+        Route::post('/events/{event}/staff', [OrganizerEventStaffController::class, 'store'])->name('events.staff.store');
+        Route::delete('/events/{event}/staff/{eventStaff}', [OrganizerEventStaffController::class, 'destroy'])->name('events.staff.destroy');
     });
 
 Route::middleware(['auth', 'verified', 'can:access-platform-admin'])

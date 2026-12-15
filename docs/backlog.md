@@ -38,7 +38,7 @@ Work in small vertical slices. Each task must have tests and acceptance evidence
 - [x] E3.7 Add PostgreSQL concurrency test. (Multiple real PHP processes race on the same event against the PostgreSQL test database; capacity, one-ticket-per-registration, and duplicate-attendee races are asserted)
 
 ## EPIC E4 — Check-in
-- [ ] E4.1 Add event staff assignments.
+- [x] E4.1 Add event staff assignments.
 - [ ] E4.2 Implement ticket verification action.
 - [ ] E4.3 Implement atomic check-in action and audit record.
 - [ ] E4.4 Build check-in UI and manual fallback.

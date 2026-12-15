@@ -2,9 +2,9 @@
 
 Context untuk session OpenCode baru. Dokumen ini merangkum **apa yang sudah ada di repo**, bukan rencana. Baca ini dulu sebelum membuka file lain.
 
-- Status terakhir: Epic **E0–E3 selesai**, suite **201 test / 1026 assertion lulus**.
-- Commit terakhir: `67c789a` (E3.7 concurrency test). Belum di-push ke `origin`.
-- Langkah berikutnya: **E4.1 event staff assignment**, lalu E4.2–E4.4 check-in.
+- Status terakhir: Epic **E0–E3 selesai** plus **E4.1 event staff assignments**; suite **213 test / 1086 assertion lulus** (satu run awal sempat gagal karena flake lama di `PublicEventDetailTest`, lalu lulus saat diulang).
+- Commit terakhir: `67c789a` (E3.7 concurrency test). E4.1 belum di-commit.
+- Langkah berikutnya: **E4.2 ticket verification action**, lalu E4.3–E4.5 check-in.
 - Dokumen produk tetap sumber kebenaran: `docs/PRD.md`, `docs/domain-rules.md`, `docs/database.md`, `docs/security.md`, `docs/testing.md`, `docs/architecture.md`, `docs/adr/*`.
 
 > Peringatan: `AGENTS.md` bagian "Baseline and framework quirks" sudah **stale** (menyebut SQLite, baseline merah, "No CI", "JS/JSX"). Kondisi nyata: PostgreSQL, baseline hijau, CI ada, frontend TypeScript. Jangan percaya klaim lama itu.
@@ -35,6 +35,7 @@ Arsitektur: modular monolith, Inertia sebagai transport (tanpa REST API terpisah
 - **E1 Identity** — Fortify (register, reset password, email verification), organizer onboarding/dashboard/profile, capability authorization, admin bootstrap command.
 - **E2 Event lifecycle** — kategori, event CRUD organizer, draft→publish→cancel, halaman publik `/events` (search/filter/pagination) dan detail `/events/{slug}`.
 - **E3 Registration & ticketing** — registrasi aman kapasitas, tiket otomatis, token QR HMAC, wallet tiket `/my/tickets` + detail QR, hardening status publik, test konkurensi PostgreSQL.
+- **E4.1 Event staff assignments** — organizer/platform admin dapat assign user terdaftar per event lewat `/organizer/events/{event}/staff`, unique `(event_id, user_id)`, aktor assignment dari `auth()`.
 
 ## 3. Lokasi file penting
 
@@ -56,6 +57,13 @@ Arsitektur: modular monolith, Inertia sebagai transport (tanpa REST API terpisah
 ### Public discovery
 - `app/Http/Controllers/Public/EventController.php` (index + show + `registrationStatus()`)
 - `app/Http/Requests/BrowseEventsRequest.php`
+
+### Event staff
+- `app/Actions/EventStaff/AssignEventStaff.php`
+- `app/Http/Controllers/Organizer/EventStaffController.php`
+- `app/Http/Requests/AssignEventStaffRequest.php`
+- `app/Policies/EventPolicy.php` (`manageStaff`)
+- `app/Models/EventStaff.php`
 
 ### Identity & organizer
 - `app/Actions/Fortify/{CreateNewUser,ResetUserPassword,PasswordValidationRules}.php`
@@ -84,17 +92,20 @@ Semua timestamp `timestampTz`, disimpan UTC. Timezone event disimpan sebagai str
 | `2026_12_09_010549_create_events_table.php` | `events` |
 | `2026_12_10_050704_create_registrations_table.php` | `registrations` |
 | `2026_12_10_050705_create_tickets_table.php` | `tickets` |
+| `2026_12_15_040112_create_event_staff_table.php` | `event_staff` |
 
 **Relasi**
 - `users` 1–1 `organizer_profiles` (cascade delete), 1–N `registrations` (`attendee_id`)
 - `organizer_profiles` 1–N `events` (cascade delete)
 - `categories` 1–N `events` (`nullOnDelete`), `events` 1–N `registrations` (cascade), `registrations` 1–1 `tickets` (cascade)
+- `events` 1–N `event_staff` (cascade), `users` 1–N `event_staff` sebagai staff dan sebagai `assigned_by`
 
 **Kolom penting**
 - `events`: `organizer_profile_id`, `category_id`, `title`, `slug` (unique), `summary`, `description`, `cover_image_path`, `event_type`, `venue_name`, `venue_address`, `online_url`, `starts_at`, `ends_at`, `timezone`, `registration_opens_at`, `registration_closes_at`, `capacity`, `status`, `published_at`, `cancelled_at`. Index: `(status, starts_at)`, `(category_id, starts_at)`, `(organizer_profile_id, starts_at)`.
 - `registrations`: `event_id`, `attendee_id`, `status`, `registered_at`, `cancelled_at`. **Unique `(event_id, attendee_id)`** (unconditional), index `(event_id, status)`, `(attendee_id, created_at)`, CHECK `status IN ('confirmed','cancelled')`.
 - `tickets`: `registration_id` (unique), `public_reference` (unique, 32), `qr_token_hash` (unique, 64), `status`, `issued_at`, `checked_in_at`, CHECK `status IN ('valid','checked_in','revoked')`.
 - `organizer_profiles`: `user_id` (unique), `display_name`, `description`, `logo_path`.
+- `event_staff`: `event_id`, `user_id`, `assigned_by` (users), timestamps. Unique `(event_id, user_id)`, index `user_id`.
 
 **Enum values** (`app/Enums/`)
 - `EventStatus`: `draft`, `published`, `cancelled`, `completed`
@@ -107,7 +118,7 @@ Semua timestamp `timestampTz`, disimpan UTC. Timezone event disimpan sebagai str
 - `RegistrationFactory`: `->cancelled()`
 - `TicketFactory`: `->checkedIn()`, `->revoked()`
 - `UserFactory`: `->unverified()`, `->platformAdmin()`
-- `CategoryFactory`, `OrganizerProfileFactory`
+- `CategoryFactory`, `OrganizerProfileFactory`, `EventStaffFactory`
 
 ## 5. Route (`routes/web.php` + Fortify)
 
@@ -126,6 +137,8 @@ Organizer:
 - `GET|POST /organizer/onboarding` → `organizer.onboarding[.store]`
 - `GET /organizer/profile/{organizerProfile}/edit`, `PUT /organizer/profile/{organizerProfile}` → `organizer.profile.*`
 - `GET /organizer/events`, `GET /organizer/events/create`, `POST /organizer/events`, `GET /organizer/events/{event}/edit`, `PUT /organizer/events/{event}`, `POST .../publish`, `POST .../cancel`
+- `GET|POST /organizer/events/{event}/staff` → `organizer.events.staff.index|store`
+- `DELETE /organizer/events/{event}/staff/{eventStaff}` → `organizer.events.staff.destroy`
 
 Admin:
 - `GET /admin` → `admin.dashboard` (gate `access-platform-admin`)
@@ -140,7 +153,7 @@ Catatan: route organizer sengaja **tidak** dibatasi middleware role; otorisasi l
 - UI: `components/ui/Button.tsx` (`variant: primary|secondary|ghost`), `Input.tsx`, `Select.tsx`, `Textarea.tsx`, `FormField.tsx` (`label`, `htmlFor`, `error`, `hint`, `children`), `Alert.tsx` (`tone: success|error`).
 - Events: `components/events/EventForm.tsx`, `EventLifecycleActions.tsx`, `EventStatusBadge.tsx`, `PublicEventCard.tsx`.
 - Lain: `components/EventraLogo.tsx`, `lib/cn.ts`, `types/index.ts` (semua tipe props Inertia ada di sini — tambahkan tipe baru di file ini).
-- Halaman: `pages/Home.tsx`, `pages/auth/*`, `pages/events/{Index,Show}.tsx`, `pages/organizer/*`, `pages/tickets/{Index,Show}.tsx`, `pages/admin/Dashboard.tsx`.
+- Halaman: `pages/Home.tsx`, `pages/auth/*`, `pages/events/{Index,Show}.tsx`, `pages/organizer/*`, `pages/tickets/{Index,Show}.tsx`, `pages/admin/Dashboard.tsx`, `pages/organizer/events/Staff.tsx`.
 
 Konvensi halaman: folder `resources/js/pages` **lowercase**; nama prop Inertia harus cocok dengan `Inertia::render('tickets/Index', [...])`. Komponen memakai default export. Styling Tailwind 4 dengan dukungan dark mode.
 
@@ -162,10 +175,11 @@ Konvensi halaman: folder `resources/js/pages` **lowercase**; nama prop Inertia h
 - Token QR: `v1.` + base64url HMAC-SHA-256 dari `v1:ticket:{public_reference}` dengan `APP_KEY`; **hanya `sha256(token)`** yang disimpan; token di-render ulang saat dibuka wallet. Rotasi `APP_KEY` membatalkan token lama.
 - `online_url` tidak pernah dikirim ke halaman publik maupun wallet.
 - Detail event publik: status registrasi `open | not_open | closed | cancelled`; `closed` dipakai untuk event berakhir, kapasitas penuh, window tutup/tidak ada.
+- Staff assignment: hanya organizer pemilik event atau platform admin (`EventPolicy::manageStaff`); staff harus user terdaftar, unik per `(event_id, user_id)`, `assigned_by` diambil dari `auth()`.
 
 ## 8. Keterbatasan & pekerjaan tersisa
 
-- **Belum ada check-in** (Epic E4): belum ada `event_staff`, scanner, `CheckInTicket`, maupun kolom tambahan.
+- **E4.1 staff assignment sudah ada** (`event_staff`, policy, halaman organizer). **Check-in E4.2–E4.5 belum ada**: belum ada verification action, `CheckInTicket`, scanner, maupun tabel `check_ins`.
 - Belum ada rate limiting pada registrasi/login/tiket.
 - Email tiket & notifikasi belum dikirim (hanya email verifikasi/reset via Fortify).
 - Belum ada analytics organizer, participant list, export, deployment (E5–E6).
@@ -177,8 +191,8 @@ Konvensi halaman: folder `resources/js/pages` **lowercase**; nama prop Inertia h
 
 ## 9. Untuk session berikutnya
 
-1. Baca `docs/backlog.md` untuk slice aktif, lalu `docs/domain-rules.md` bagian Check-in sebelum mendesain E4.
-2. E4 kemungkinan butuh: tabel `event_staff_assignments`, policy staff-per-event, action atomic `CheckInTicket` dengan `SELECT ... FOR UPDATE` + status `checked_in`/`already_checked_in`, dan halaman scanner. Belum ada keputusan final — konfirmasi ke manusia dulu.
+1. Baca `docs/backlog.md` untuk slice aktif, lalu `docs/domain-rules.md` bagian Check-in sebelum mendesain E4.2.
+2. E4.2–E4.4 kemungkinan butuh: verification action token QR, action atomic `CheckInTicket` dengan `SELECT ... FOR UPDATE` + status `checked_in`/`already_checked_in`, tabel `check_ins`, dan halaman scanner. Gunakan `EventStaff`/`EventPolicy::manageStaff` yang sudah ada untuk otorisasi staff per event.
 3. Migration baru harus additive/reversible; **jangan edit migration yang sudah dijalankan**.
 4. Perintah penting:
    - `composer run dev` (serve + queue + vite)

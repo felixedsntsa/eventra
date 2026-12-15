@@ -60,6 +60,14 @@ export type EventFormData = {
     status_label: string
 }
 
+export type EventStaffMember = {
+    id: number
+    name: string
+    email: string
+    assigned_at_display: string | null
+    assigned_by_name: string | null
+}
+
 export type Paginated<T> = {
     data: T[]
     current_page: number

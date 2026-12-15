@@ -54,6 +54,14 @@ class EventPolicy
             && in_array($event->status, [EventStatus::Draft, EventStatus::Published], true);
     }
 
+    /**
+     * Determine whether the user can manage the event's staff assignments.
+     */
+    public function manageStaff(User $user, Event $event): bool
+    {
+        return $this->canManage($user, $event);
+    }
+
     private function canManage(User $user, Event $event): bool
     {
         return $user->isPlatformAdmin() || $this->ownsEvent($user, $event);
