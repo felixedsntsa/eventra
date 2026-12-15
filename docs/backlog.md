@@ -41,7 +41,7 @@ Work in small vertical slices. Each task must have tests and acceptance evidence
 - [x] E4.1 Add event staff assignments.
 - [x] E4.2 Implement ticket verification action. (`VerifyTicket` resolves a raw token by SHA-256 hash and reports `valid`, `already_checked_in`, `invalid`, `revoked`, `wrong_event`, or `cancelled` without mutating the ticket)
 - [x] E4.3 Implement atomic check-in action and audit record. (`CheckInTicket` locks the ticket row with `SELECT ... FOR UPDATE`, transitions it to `checked_in`, and inserts a unique `check_ins` audit row with actor/event/timestamp/method; a PostgreSQL concurrency test proves exactly one winner)
-- [ ] E4.4 Build check-in UI and manual fallback.
+- [x] E4.4 Build check-in UI and manual fallback. (`GET|POST /organizer/events/{event}/check-in`, `EventPolicy::checkIn` for owner/admin/assigned staff, scanner + reference form, flash result payload that hides other events' ticket details, `throttle:60,1`; `CheckInPageTest` covers access and outcomes)
 - [ ] E4.5 Add duplicate/invalid/wrong-event/unauthorized tests.
 
 ## EPIC E5 — Organizer operations

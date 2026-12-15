@@ -76,6 +76,22 @@ class CheckInTicketTest extends TestCase
         $this->assertDatabaseHas('check_ins', ['method' => 'manual']);
     }
 
+    public function test_a_public_reference_can_be_used_for_manual_fallback(): void
+    {
+        $event = Event::factory()->create();
+        $actor = User::factory()->create();
+        [$ticket] = $this->issueTicketFor($event);
+
+        $result = app(CheckInTicket::class)->handle($event, $actor, strtolower($ticket->public_reference));
+
+        $this->assertSame(TicketVerificationOutcome::Valid, $result['outcome']);
+        $this->assertSame(CheckInMethod::Manual, $result['check_in']?->method);
+        $this->assertDatabaseHas('check_ins', [
+            'ticket_id' => $ticket->id,
+            'method' => 'manual',
+        ]);
+    }
+
     public function test_an_invalid_token_is_rejected_without_an_audit_record(): void
     {
         $event = Event::factory()->create();

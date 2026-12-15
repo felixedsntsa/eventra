@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Attendee\TicketController as AttendeeTicketController;
 use App\Http\Controllers\Organizer\DashboardController as OrganizerDashboardController;
+use App\Http\Controllers\Organizer\EventCheckInController as OrganizerEventCheckInController;
 use App\Http\Controllers\Organizer\EventController as OrganizerEventController;
 use App\Http\Controllers\Organizer\EventStaffController as OrganizerEventStaffController;
 use App\Http\Controllers\Organizer\OnboardingController;
@@ -45,6 +46,11 @@ Route::middleware(['auth', 'verified'])
         Route::get('/events/{event}/staff', [OrganizerEventStaffController::class, 'index'])->name('events.staff.index');
         Route::post('/events/{event}/staff', [OrganizerEventStaffController::class, 'store'])->name('events.staff.store');
         Route::delete('/events/{event}/staff/{eventStaff}', [OrganizerEventStaffController::class, 'destroy'])->name('events.staff.destroy');
+
+        Route::get('/events/{event}/check-in', [OrganizerEventCheckInController::class, 'index'])->name('events.check-in.index');
+        Route::post('/events/{event}/check-in', [OrganizerEventCheckInController::class, 'store'])
+            ->middleware('throttle:60,1')
+            ->name('events.check-in.store');
     });
 
 Route::middleware(['auth', 'verified', 'can:access-platform-admin'])

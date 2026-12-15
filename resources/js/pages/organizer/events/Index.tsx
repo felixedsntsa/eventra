@@ -66,12 +66,20 @@ export default function Index({ events }: IndexProps) {
                                     </div>
 
                                     <div className="flex flex-col items-end gap-3">
-                                        <Link
-                                            href={`/organizer/events/${event.id}/edit`}
-                                            className={secondaryButtonClassName}
-                                        >
-                                            Edit
-                                        </Link>
+                                        <div className="flex flex-wrap items-center justify-end gap-2">
+                                            <Link
+                                                href={`/organizer/events/${event.id}/edit`}
+                                                className={secondaryButtonClassName}
+                                            >
+                                                Edit
+                                            </Link>
+                                            <Link
+                                                href={`/organizer/events/${event.id}/check-in`}
+                                                className={secondaryButtonClassName}
+                                            >
+                                                Check-in
+                                            </Link>
+                                        </div>
 
                                         <EventLifecycleActions eventId={event.id} status={event.status} />
                                     </div>

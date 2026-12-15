@@ -68,6 +68,29 @@ export type EventStaffMember = {
     assigned_by_name: string | null
 }
 
+export type CheckInOutcome = 'valid' | 'already_checked_in' | 'invalid' | 'revoked' | 'wrong_event' | 'cancelled'
+
+export type CheckInResult = {
+    outcome: CheckInOutcome
+    label: string
+    reference: string | null
+    attendee_name: string | null
+    method_label: string | null
+    checked_in_at_display: string | null
+}
+
+export type EventCheckInSummary = {
+    id: number
+    title: string
+    status: EventStatus
+    status_label: string
+    starts_at_display: string | null
+    timezone: string | null
+    venue: string | null
+    capacity: number | null
+    checked_in_count: number
+}
+
 export type Paginated<T> = {
     data: T[]
     current_page: number

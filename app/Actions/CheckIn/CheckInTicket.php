@@ -12,6 +12,7 @@ use App\Models\Ticket;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class CheckInTicket
 {
@@ -23,33 +24,31 @@ class CheckInTicket
     /**
      * Atomically move a valid ticket to checked in and record the audit row.
      *
-     * The ticket row is locked for the whole verification and state transition, so
-     * concurrent scans of the same token serialize: one wins and the rest receive
-     * already_checked_in. The unique check_ins.ticket_id constraint is the final guard.
+     * Accepts either a full QR token or the human-readable public reference used
+     * by manual fallback. The ticket row is locked for the whole verification and
+     * state transition, so concurrent scans of the same code serialize: one wins
+     * and the rest receive already_checked_in. The unique check_ins.ticket_id
+     * constraint is the final guard.
      *
      * @return array{outcome: TicketVerificationOutcome, ticket: Ticket|null, check_in: CheckIn|null}
      */
     public function handle(
         Event $event,
         User $actor,
-        string $token,
-        CheckInMethod $method = CheckInMethod::Qr,
+        string $code,
+        ?CheckInMethod $method = null,
     ): array {
-        $token = trim($token);
+        $code = trim($code);
 
-        if ($token === '') {
+        if ($code === '') {
             return $this->result(TicketVerificationOutcome::Invalid);
         }
 
-        $tokenHash = $this->ticketToken->hash($token);
+        $method ??= $this->methodFor($code);
 
         try {
-            return DB::transaction(function () use ($event, $actor, $tokenHash, $method): array {
-                $ticket = Ticket::query()
-                    ->with('registration')
-                    ->where('qr_token_hash', $tokenHash)
-                    ->lockForUpdate()
-                    ->first();
+            return DB::transaction(function () use ($event, $actor, $code, $method): array {
+                $ticket = $this->findTicket($code, lockForUpdate: true);
 
                 if ($ticket === null) {
                     return $this->result(TicketVerificationOutcome::Invalid);
@@ -80,9 +79,32 @@ class CheckInTicket
         } catch (UniqueConstraintViolationException) {
             return $this->result(
                 TicketVerificationOutcome::AlreadyCheckedIn,
-                Ticket::query()->where('qr_token_hash', $tokenHash)->first(),
+                $this->findTicket($code, lockForUpdate: false),
             );
         }
+    }
+
+    /**
+     * Resolve either a full QR token or a public reference to a ticket.
+     */
+    private function findTicket(string $code, bool $lockForUpdate): ?Ticket
+    {
+        $query = Ticket::query()->with('registration');
+
+        if ($lockForUpdate) {
+            $query->lockForUpdate();
+        }
+
+        if (str_starts_with($code, 'v1.')) {
+            return $query->where('qr_token_hash', $this->ticketToken->hash($code))->first();
+        }
+
+        return $query->where('public_reference', Str::upper($code))->first();
+    }
+
+    private function methodFor(string $code): CheckInMethod
+    {
+        return str_starts_with($code, 'v1.') ? CheckInMethod::Qr : CheckInMethod::Manual;
     }
 
     /**
