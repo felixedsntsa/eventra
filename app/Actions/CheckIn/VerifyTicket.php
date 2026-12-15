@@ -39,23 +39,35 @@ class VerifyTicket
             return $this->result(TicketVerificationOutcome::Invalid);
         }
 
+        return $this->result($this->classify($event, $ticket), $ticket);
+    }
+
+    /**
+     * Classify an already-resolved ticket against the event being checked in.
+     *
+     * Kept separate so the atomic check-in action can classify a row it has locked.
+     */
+    public function classify(Event $event, Ticket $ticket): TicketVerificationOutcome
+    {
+        $ticket->loadMissing('registration');
+
         if ($ticket->registration->event_id !== $event->id) {
-            return $this->result(TicketVerificationOutcome::WrongEvent, $ticket);
+            return TicketVerificationOutcome::WrongEvent;
         }
 
         if ($ticket->status === TicketStatus::Revoked) {
-            return $this->result(TicketVerificationOutcome::Revoked, $ticket);
+            return TicketVerificationOutcome::Revoked;
         }
 
         if ($ticket->status === TicketStatus::CheckedIn) {
-            return $this->result(TicketVerificationOutcome::AlreadyCheckedIn, $ticket);
+            return TicketVerificationOutcome::AlreadyCheckedIn;
         }
 
         if ($ticket->registration->status === RegistrationStatus::Cancelled) {
-            return $this->result(TicketVerificationOutcome::Cancelled, $ticket);
+            return TicketVerificationOutcome::Cancelled;
         }
 
-        return $this->result(TicketVerificationOutcome::Valid, $ticket);
+        return TicketVerificationOutcome::Valid;
     }
 
     /**
