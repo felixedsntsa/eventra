@@ -22,6 +22,7 @@
 - MVP decision: there is at most one registration record per attendee/event, enforced by a unique `(event_id, attendee_id)` constraint. Cancelling a registration does not permit re-registration; reactivation requires a future explicit decision.
 - Capacity must never be exceeded, including concurrent requests.
 - Cancelled registrations do not consume capacity; only `confirmed` registrations count against capacity.
+- The public event detail reports registration as closed once the event has ended or confirmed registrations reach capacity.
 - Ticket is issued in the same transaction that creates the registration.
 
 ## Ticket

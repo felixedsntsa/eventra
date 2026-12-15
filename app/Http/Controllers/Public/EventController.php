@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Public;
 
 use App\Enums\EventStatus;
 use App\Enums\EventType;
+use App\Enums\RegistrationStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\BrowseEventsRequest;
 use App\Models\Category;
@@ -131,6 +132,10 @@ class EventController extends Controller
             return ['status' => 'cancelled', 'label' => 'Event cancelled'];
         }
 
+        if ($event->ends_at !== null && now()->gte($event->ends_at)) {
+            return ['status' => 'closed', 'label' => 'Event has ended'];
+        }
+
         if ($event->registration_opens_at === null || $event->registration_closes_at === null) {
             return ['status' => 'closed', 'label' => 'Registration is not available'];
         }
@@ -143,6 +148,14 @@ class EventController extends Controller
 
         if (now()->gte($event->registration_closes_at)) {
             return ['status' => 'closed', 'label' => 'Registration closed'];
+        }
+
+        $confirmedRegistrations = $event->registrations()
+            ->where('status', RegistrationStatus::Confirmed)
+            ->count();
+
+        if ($event->capacity !== null && $confirmedRegistrations >= $event->capacity) {
+            return ['status' => 'closed', 'label' => 'Event is full'];
         }
 
         return ['status' => 'open', 'label' => 'Registration is open'];

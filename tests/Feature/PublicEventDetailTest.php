@@ -6,6 +6,7 @@ use App\Enums\EventStatus;
 use App\Enums\EventType;
 use App\Models\Category;
 use App\Models\Event;
+use App\Models\Registration;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -178,6 +179,57 @@ class PublicEventDetailTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->where('event.registration_status', 'closed')
                 ->where('event.registration_status_label', 'Registration is not available')
+            );
+    }
+
+    public function test_registration_status_is_closed_after_the_event_has_ended(): void
+    {
+        $event = Event::factory()->published()->create([
+            'starts_at' => now()->subHours(3),
+            'ends_at' => now()->subHour(),
+            'registration_opens_at' => now()->subDays(2),
+            'registration_closes_at' => now()->addDay(),
+        ]);
+
+        $this->get('/events/'.$event->slug)
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('event.registration_status', 'closed')
+                ->where('event.registration_status_label', 'Event has ended')
+            );
+    }
+
+    public function test_registration_status_reports_full_when_capacity_is_reached(): void
+    {
+        $event = Event::factory()->published()->create([
+            'capacity' => 1,
+            'registration_opens_at' => now()->subDay(),
+            'registration_closes_at' => now()->addDay(),
+        ]);
+        Registration::factory()->create(['event_id' => $event->id]);
+
+        $this->get('/events/'.$event->slug)
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('event.registration_status', 'closed')
+                ->where('event.registration_status_label', 'Event is full')
+            );
+    }
+
+    public function test_cancelled_registrations_do_not_make_the_event_full(): void
+    {
+        $event = Event::factory()->published()->create([
+            'capacity' => 1,
+            'registration_opens_at' => now()->subDay(),
+            'registration_closes_at' => now()->addDay(),
+        ]);
+        Registration::factory()->cancelled()->create(['event_id' => $event->id]);
+
+        $this->get('/events/'.$event->slug)
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('event.registration_status', 'open')
+                ->where('event.registration_status_label', 'Registration is open')
             );
     }
 

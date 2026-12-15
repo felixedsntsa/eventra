@@ -101,4 +101,22 @@ class TicketTest extends TestCase
 
         $this->assertDatabaseMissing('tickets', ['id' => $ticket->id]);
     }
+
+    public function test_deleting_an_event_deletes_its_tickets(): void
+    {
+        $ticket = Ticket::factory()->create();
+
+        $ticket->registration->event->delete();
+
+        $this->assertDatabaseMissing('tickets', ['id' => $ticket->id]);
+    }
+
+    public function test_deleting_an_attendee_deletes_their_tickets(): void
+    {
+        $ticket = Ticket::factory()->create();
+
+        $ticket->registration->attendee->delete();
+
+        $this->assertDatabaseMissing('tickets', ['id' => $ticket->id]);
+    }
 }

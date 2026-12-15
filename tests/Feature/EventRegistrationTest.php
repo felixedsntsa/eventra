@@ -188,6 +188,7 @@ class EventRegistrationTest extends TestCase
             ->assertSessionHasErrors('registration');
 
         $this->assertDatabaseCount('registrations', 0);
+        $this->assertDatabaseCount('tickets', 0);
     }
 
     public function test_registration_is_rejected_at_the_closing_time(): void
@@ -203,6 +204,7 @@ class EventRegistrationTest extends TestCase
             ->assertSessionHasErrors('registration');
 
         $this->assertDatabaseCount('registrations', 0);
+        $this->assertDatabaseCount('tickets', 0);
 
         $this->travelBack();
     }
@@ -221,6 +223,7 @@ class EventRegistrationTest extends TestCase
             ->assertSessionHasErrors('registration');
 
         $this->assertDatabaseCount('registrations', 0);
+        $this->assertDatabaseCount('tickets', 0);
     }
 
     public function test_registration_is_rejected_without_a_registration_window(): void
@@ -263,6 +266,157 @@ class EventRegistrationTest extends TestCase
         $this->assertSame(1, Registration::where('event_id', $event->id)
             ->where('status', RegistrationStatus::Confirmed)
             ->count());
+    }
+
+    public function test_registration_opens_exactly_at_the_opening_time(): void
+    {
+        $opensAt = now()->addHour();
+        $event = $this->openEvent([
+            'registration_opens_at' => $opensAt,
+            'registration_closes_at' => $opensAt->copy()->addDay(),
+        ]);
+        $attendee = User::factory()->create();
+
+        $this->travelTo($opensAt);
+
+        $this->actingAs($attendee)
+            ->post("/events/{$event->slug}/register")
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('registrations', [
+            'event_id' => $event->id,
+            'attendee_id' => $attendee->id,
+            'status' => RegistrationStatus::Confirmed->value,
+        ]);
+        $this->assertDatabaseCount('tickets', 1);
+
+        $this->travelBack();
+    }
+
+    public function test_the_last_available_seat_can_be_claimed_but_no_further_registration_is_accepted(): void
+    {
+        $event = $this->openEvent(['capacity' => 2]);
+        Registration::factory()->create(['event_id' => $event->id]);
+        $lastAttendee = User::factory()->create();
+
+        $this->actingAs($lastAttendee)
+            ->post("/events/{$event->slug}/register")
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(2, Registration::where('event_id', $event->id)
+            ->where('status', RegistrationStatus::Confirmed)
+            ->count());
+        $this->assertDatabaseCount('tickets', 1);
+
+        $this->actingAs(User::factory()->create())
+            ->post("/events/{$event->slug}/register")
+            ->assertSessionHasErrors('registration');
+
+        $this->assertSame(2, Registration::where('event_id', $event->id)->count());
+        $this->assertDatabaseCount('tickets', 1);
+    }
+
+    public function test_a_client_supplied_registration_timestamp_is_ignored(): void
+    {
+        $event = $this->openEvent();
+        $attendee = User::factory()->create();
+
+        $this->actingAs($attendee)
+            ->post("/events/{$event->slug}/register", [
+                'registered_at' => now()->subYears(5)->toIso8601String(),
+            ])
+            ->assertSessionHasNoErrors();
+
+        $registration = Registration::where('event_id', $event->id)
+            ->where('attendee_id', $attendee->id)
+            ->firstOrFail();
+
+        $this->assertTrue($registration->registered_at->gt(now()->subMinute()));
+    }
+
+    public function test_a_cancelled_event_that_was_previously_published_rejects_registration(): void
+    {
+        $event = $this->openEvent([
+            'status' => EventStatus::Cancelled,
+            'published_at' => now()->subDay(),
+            'cancelled_at' => now(),
+        ]);
+
+        $this->actingAs(User::factory()->create())
+            ->post("/events/{$event->slug}/register")
+            ->assertSessionHasErrors('registration');
+
+        $this->assertDatabaseCount('registrations', 0);
+        $this->assertDatabaseCount('tickets', 0);
+    }
+
+    public function test_a_client_cannot_register_a_different_attendee(): void
+    {
+        $event = $this->openEvent();
+        $actor = User::factory()->create();
+        $victim = User::factory()->create();
+
+        $this->actingAs($actor)
+            ->post("/events/{$event->slug}/register", [
+                'attendee_id' => $victim->id,
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('registrations', [
+            'event_id' => $event->id,
+            'attendee_id' => $actor->id,
+        ]);
+        $this->assertDatabaseMissing('registrations', [
+            'event_id' => $event->id,
+            'attendee_id' => $victim->id,
+        ]);
+    }
+
+    public function test_registration_for_an_unknown_event_returns_not_found(): void
+    {
+        $this->actingAs(User::factory()->create())
+            ->post('/events/does-not-exist/register')
+            ->assertNotFound();
+
+        $this->assertDatabaseCount('registrations', 0);
+    }
+
+    public function test_registration_is_rejected_when_capacity_is_not_configured(): void
+    {
+        $event = $this->openEvent(['capacity' => null]);
+
+        $this->actingAs(User::factory()->create())
+            ->post("/events/{$event->slug}/register")
+            ->assertSessionHasErrors('registration');
+
+        $this->assertDatabaseCount('registrations', 0);
+        $this->assertDatabaseCount('tickets', 0);
+    }
+
+    public function test_each_registration_receives_distinct_ticket_credentials(): void
+    {
+        $event = $this->openEvent();
+
+        $first = app(RegisterForEvent::class)->handle($event, User::factory()->create());
+        $second = app(RegisterForEvent::class)->handle($event, User::factory()->create());
+
+        $this->assertNotSame($first['ticket']->public_reference, $second['ticket']->public_reference);
+        $this->assertNotSame($first['ticket']->qr_token_hash, $second['ticket']->qr_token_hash);
+        $this->assertNotSame($first['token'], $second['token']);
+    }
+
+    public function test_the_qr_token_contains_no_attendee_personal_data(): void
+    {
+        $event = $this->openEvent();
+        $attendee = User::factory()->create([
+            'name' => 'Ada Lovelace',
+            'email' => 'ada.lovelace@example.com',
+        ]);
+
+        $result = app(RegisterForEvent::class)->handle($event, $attendee);
+
+        $this->assertStringNotContainsString('Ada Lovelace', $result['token']);
+        $this->assertStringNotContainsString('ada.lovelace@example.com', $result['token']);
     }
 
     public function test_the_issued_ticket_stores_only_a_hash_of_the_raw_token(): void
