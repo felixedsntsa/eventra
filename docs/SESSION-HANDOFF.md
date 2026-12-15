@@ -2,9 +2,9 @@
 
 Context untuk session OpenCode baru. Dokumen ini merangkum **apa yang sudah ada di repo**, bukan rencana. Baca ini dulu sebelum membuka file lain.
 
-- Status terakhir: Epic **E0–E3 selesai** plus **E4.1 event staff assignments**; suite **213 test / 1086 assertion lulus** (satu run awal sempat gagal karena flake lama di `PublicEventDetailTest`, lalu lulus saat diulang).
-- Commit terakhir: `67c789a` (E3.7 concurrency test). E4.1 belum di-commit.
-- Langkah berikutnya: **E4.2 ticket verification action**, lalu E4.3–E4.5 check-in.
+- Status terakhir: Epic **E0–E3 selesai** plus **E4.1 event staff assignments** dan **E4.2 ticket verification**; suite **222 test / 1105 assertion lulus** (satu run awal sempat gagal karena flake lama di `PublicEventDetailTest`, lalu lulus saat diulang).
+- Commit terakhir: `6f2e409` (E4.1 event staff assignments). E4.2 belum di-commit.
+- Langkah berikutnya: **E4.3 atomic check-in action and audit record**, lalu E4.4–E4.5.
 - Dokumen produk tetap sumber kebenaran: `docs/PRD.md`, `docs/domain-rules.md`, `docs/database.md`, `docs/security.md`, `docs/testing.md`, `docs/architecture.md`, `docs/adr/*`.
 
 > Peringatan: `AGENTS.md` bagian "Baseline and framework quirks" sudah **stale** (menyebut SQLite, baseline merah, "No CI", "JS/JSX"). Kondisi nyata: PostgreSQL, baseline hijau, CI ada, frontend TypeScript. Jangan percaya klaim lama itu.
@@ -36,6 +36,7 @@ Arsitektur: modular monolith, Inertia sebagai transport (tanpa REST API terpisah
 - **E2 Event lifecycle** — kategori, event CRUD organizer, draft→publish→cancel, halaman publik `/events` (search/filter/pagination) dan detail `/events/{slug}`.
 - **E3 Registration & ticketing** — registrasi aman kapasitas, tiket otomatis, token QR HMAC, wallet tiket `/my/tickets` + detail QR, hardening status publik, test konkurensi PostgreSQL.
 - **E4.1 Event staff assignments** — organizer/platform admin dapat assign user terdaftar per event lewat `/organizer/events/{event}/staff`, unique `(event_id, user_id)`, aktor assignment dari `auth()`.
+- **E4.2 Ticket verification** — action read-only `VerifyTicket` mengubah raw token menjadi outcome `valid`, `already_checked_in`, `invalid`, `revoked`, `wrong_event`, atau `cancelled`; belum mengubah status atau menulis `check_ins`.
 
 ## 3. Lokasi file penting
 
@@ -64,6 +65,10 @@ Arsitektur: modular monolith, Inertia sebagai transport (tanpa REST API terpisah
 - `app/Http/Requests/AssignEventStaffRequest.php`
 - `app/Policies/EventPolicy.php` (`manageStaff`)
 - `app/Models/EventStaff.php`
+
+### Check-in
+- `app/Actions/CheckIn/VerifyTicket.php` — read-only token verification
+- `app/Enums/TicketVerificationOutcome.php`
 
 ### Identity & organizer
 - `app/Actions/Fortify/{CreateNewUser,ResetUserPassword,PasswordValidationRules}.php`
@@ -176,10 +181,11 @@ Konvensi halaman: folder `resources/js/pages` **lowercase**; nama prop Inertia h
 - `online_url` tidak pernah dikirim ke halaman publik maupun wallet.
 - Detail event publik: status registrasi `open | not_open | closed | cancelled`; `closed` dipakai untuk event berakhir, kapasitas penuh, window tutup/tidak ada.
 - Staff assignment: hanya organizer pemilik event atau platform admin (`EventPolicy::manageStaff`); staff harus user terdaftar, unik per `(event_id, user_id)`, `assigned_by` diambil dari `auth()`.
+- Verifikasi tiket check-in dilakukan per event: lookup hanya lewat `sha256(token)`, event dicek sebelum status tiket, lalu urutan hasil `invalid → wrong_event → revoked → already_checked_in → cancelled → valid`. `VerifyTicket` tidak menulis apa pun.
 
 ## 8. Keterbatasan & pekerjaan tersisa
 
-- **E4.1 staff assignment sudah ada** (`event_staff`, policy, halaman organizer). **Check-in E4.2–E4.5 belum ada**: belum ada verification action, `CheckInTicket`, scanner, maupun tabel `check_ins`.
+- **E4.1–E4.2 sudah ada** (`event_staff`, policy, halaman organizer, verification action). **Check-in E4.3–E4.5 belum ada**: belum ada `CheckInTicket`, tabel `check_ins`, scanner, maupun manual fallback.
 - Belum ada rate limiting pada registrasi/login/tiket.
 - Email tiket & notifikasi belum dikirim (hanya email verifikasi/reset via Fortify).
 - Belum ada analytics organizer, participant list, export, deployment (E5–E6).
@@ -192,7 +198,7 @@ Konvensi halaman: folder `resources/js/pages` **lowercase**; nama prop Inertia h
 ## 9. Untuk session berikutnya
 
 1. Baca `docs/backlog.md` untuk slice aktif, lalu `docs/domain-rules.md` bagian Check-in sebelum mendesain E4.2.
-2. E4.2–E4.4 kemungkinan butuh: verification action token QR, action atomic `CheckInTicket` dengan `SELECT ... FOR UPDATE` + status `checked_in`/`already_checked_in`, tabel `check_ins`, dan halaman scanner. Gunakan `EventStaff`/`EventPolicy::manageStaff` yang sudah ada untuk otorisasi staff per event.
+2. E4.3–E4.4 kemungkinan butuh: tabel `check_ins`, action atomic `CheckInTicket` dengan `SELECT ... FOR UPDATE` + status `checked_in`/`already_checked_in`, dan halaman scanner. Reuse `VerifyTicket`/`TicketVerificationOutcome` untuk klasifikasi hasil dan `EventStaff`/`EventPolicy::manageStaff` untuk otorisasi staff per event.
 3. Migration baru harus additive/reversible; **jangan edit migration yang sudah dijalankan**.
 4. Perintah penting:
    - `composer run dev` (serve + queue + vite)
