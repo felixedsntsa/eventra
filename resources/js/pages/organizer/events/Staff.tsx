@@ -58,6 +58,9 @@ export default function Staff({ event, staff }: StaffProps) {
                     <Link href={`/organizer/events/${event.id}/edit`} className={secondaryLinkClassName}>
                         Back to event
                     </Link>
+                    <Link href={`/organizer/events/${event.id}/check-in`} className={secondaryLinkClassName}>
+                        Open check-in
+                    </Link>
                 </div>
 
                 <p className="max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-slate-400">

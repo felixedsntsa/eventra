@@ -2,9 +2,9 @@
 
 Context untuk session OpenCode baru. Dokumen ini merangkum **apa yang sudah ada di repo**, bukan rencana. Baca ini dulu sebelum membuka file lain.
 
-- Status terakhir: Epic **E0–E3 selesai** plus **E4.1–E4.3** (staff assignments, ticket verification, atomic check-in + audit); suite **231 test / 1146 assertion lulus**.
-- Branch aktif: **`feature/check-in-audit`**. Commit E4.3: `E4.3 add atomic check-in action and audit record` (belum di-push).
-- Langkah berikutnya: **E4.4 build check-in UI and manual fallback**, lalu E4.5.
+- Status terakhir: Epic **E0–E3 selesai** plus **E4.1–E4.4** (staff assignments, ticket verification, atomic check-in + audit, check-in console + manual fallback); suite **244 test / 1214 assertion lulus**.
+- Branch aktif: **`feature/check-in-ui`**. Commit E4.4 dibuat di branch ini (belum di-push saat dokumen ini ditulis).
+- Langkah berikutnya: **E4.5 duplicate/invalid/wrong-event/unauthorized tests**, lalu E5.
 - Dokumen produk tetap sumber kebenaran: `docs/PRD.md`, `docs/domain-rules.md`, `docs/database.md`, `docs/security.md`, `docs/testing.md`, `docs/architecture.md`, `docs/adr/*`.
 
 > Peringatan: `AGENTS.md` bagian "Baseline and framework quirks" sudah **stale** (menyebut SQLite, baseline merah, "No CI", "JS/JSX"). Kondisi nyata: PostgreSQL, baseline hijau, CI ada, frontend TypeScript. Jangan percaya klaim lama itu.
@@ -38,6 +38,7 @@ Arsitektur: modular monolith, Inertia sebagai transport (tanpa REST API terpisah
 - **E4.1 Event staff assignments** — organizer/platform admin dapat assign user terdaftar per event lewat `/organizer/events/{event}/staff`, unique `(event_id, user_id)`, aktor assignment dari `auth()`.
 - **E4.2 Ticket verification** — action read-only `VerifyTicket` mengubah raw token menjadi outcome `valid`, `already_checked_in`, `invalid`, `revoked`, `wrong_event`, atau `cancelled`; belum mengubah status atau menulis `check_ins`.
 - **E4.3 Atomic check-in** — `CheckInTicket` melakukan lock baris tiket, transisi `valid → checked_in`, dan menulis audit `check_ins` (aktor, event, timestamp, method `qr|manual`) dalam satu transaksi. Test konkurensi PostgreSQL membuktikan hanya satu scan yang menang.
+- **E4.4 Check-in console** — `GET|POST /organizer/events/{event}/check-in` merender halaman scanner + input referensi manual. Otorisasi `EventPolicy::checkIn` (organizer pemilik, platform admin, staff yang di-assign). Hasil check-in dikirim sebagai flash `check_in_result`; tiket event lain (`wrong_event`) tidak membocorkan referensi/nama attendee.
 
 ## 3. Lokasi file penting
 
@@ -69,10 +70,11 @@ Arsitektur: modular monolith, Inertia sebagai transport (tanpa REST API terpisah
 
 ### Check-in
 - `app/Actions/CheckIn/VerifyTicket.php` — read-only token verification + shared `classify()`
-- `app/Actions/CheckIn/CheckInTicket.php` — atomic lock, status transition, audit insert
+- `app/Actions/CheckIn/CheckInTicket.php` — atomic lock, status transition, audit insert; menerima token QR atau `public_reference` (manual fallback)
+- `app/Http/Controllers/Organizer/EventCheckInController.php` + `app/Http/Requests/CheckInTicketRequest.php` — halaman console + aksi check-in
 - `app/Enums/TicketVerificationOutcome.php`, `app/Enums/CheckInMethod.php`
 - `app/Models/CheckIn.php`
-- `tests/Fixtures/check_in_ticket.php`, `tests/Feature/PostgresCheckInConcurrencyTest.php`
+- `tests/Fixtures/check_in_ticket.php`, `tests/Feature/PostgresCheckInConcurrencyTest.php`, `tests/Feature/CheckInPageTest.php`
 
 ### Identity & organizer
 - `app/Actions/Fortify/{CreateNewUser,ResetUserPassword,PasswordValidationRules}.php`
@@ -153,6 +155,7 @@ Organizer:
 - `GET /organizer/events`, `GET /organizer/events/create`, `POST /organizer/events`, `GET /organizer/events/{event}/edit`, `PUT /organizer/events/{event}`, `POST .../publish`, `POST .../cancel`
 - `GET|POST /organizer/events/{event}/staff` → `organizer.events.staff.index|store`
 - `DELETE /organizer/events/{event}/staff/{eventStaff}` → `organizer.events.staff.destroy`
+- `GET|POST /organizer/events/{event}/check-in` → `organizer.events.check-in.index|store` (POST di-throttle `60,1`)
 
 Admin:
 - `GET /admin` → `admin.dashboard` (gate `access-platform-admin`)
@@ -164,10 +167,10 @@ Catatan: route organizer sengaja **tidak** dibatasi middleware role; otorisasi l
 ## 6. Frontend yang bisa dipakai ulang
 
 - Layout: `resources/js/layouts/AppLayout.tsx` (prop `title`, `children`; nav auth-aware; render `flash.success/error`), `AuthLayout.tsx`.
-- UI: `components/ui/Button.tsx` (`variant: primary|secondary|ghost`), `Input.tsx`, `Select.tsx`, `Textarea.tsx`, `FormField.tsx` (`label`, `htmlFor`, `error`, `hint`, `children`), `Alert.tsx` (`tone: success|error`).
+- Alert: `components/ui/Alert.tsx` (`tone: success|error|info`).
 - Events: `components/events/EventForm.tsx`, `EventLifecycleActions.tsx`, `EventStatusBadge.tsx`, `PublicEventCard.tsx`.
 - Lain: `components/EventraLogo.tsx`, `lib/cn.ts`, `types/index.ts` (semua tipe props Inertia ada di sini — tambahkan tipe baru di file ini).
-- Halaman: `pages/Home.tsx`, `pages/auth/*`, `pages/events/{Index,Show}.tsx`, `pages/organizer/*`, `pages/tickets/{Index,Show}.tsx`, `pages/admin/Dashboard.tsx`, `pages/organizer/events/Staff.tsx`.
+- Halaman: `pages/Home.tsx`, `pages/auth/*`, `pages/events/{Index,Show}.tsx`, `pages/organizer/*`, `pages/tickets/{Index,Show}.tsx`, `pages/admin/Dashboard.tsx`, `pages/organizer/events/{Staff,CheckIn}.tsx`.
 
 Konvensi halaman: folder `resources/js/pages` **lowercase**; nama prop Inertia harus cocok dengan `Inertia::render('tickets/Index', [...])`. Komponen memakai default export. Styling Tailwind 4 dengan dukungan dark mode.
 
@@ -192,11 +195,13 @@ Konvensi halaman: folder `resources/js/pages` **lowercase**; nama prop Inertia h
 - Staff assignment: hanya organizer pemilik event atau platform admin (`EventPolicy::manageStaff`); staff harus user terdaftar, unik per `(event_id, user_id)`, `assigned_by` diambil dari `auth()`.
 - Verifikasi tiket check-in dilakukan per event: lookup hanya lewat `sha256(token)`, event dicek sebelum status tiket, lalu urutan hasil `invalid → wrong_event → revoked → already_checked_in → cancelled → valid`. `VerifyTicket` tidak menulis apa pun.
 - Check-in atomik: `CheckInTicket` mengunci baris tiket (`lockForUpdate`) di dalam transaksi, memakai ulang `VerifyTicket::classify()`, lalu mengisi `tickets.status/checked_in_at` dan `check_ins` (unique `ticket_id`) dalam transaksi yang sama. Pemindaian kedua menghasilkan `already_checked_in`; unique constraint menjadi pengaman terakhir.
+- Input check-in menerima token QR `v1.*` (method `qr`) atau `public_reference` 10 karakter yang di-uppercase (method `manual`). Otorisasi `/organizer/events/{event}/check-in` lewat `EventPolicy::checkIn`; staff hanya bisa event yang di-assign, dan halaman editor tetap hanya untuk organizer/admin.
+- Payload hasil check-in tidak pernah memuat `online_url`, token mentah, atau detail tiket event lain.
 
 ## 8. Keterbatasan & pekerjaan tersisa
 
-- **E4.1–E4.3 sudah ada** (`event_staff`, policy, halaman organizer, verification action, atomic `CheckInTicket` + audit `check_ins`). **E4.4–E4.5 belum ada**: belum ada route/controller/scanner UI, manual fallback, maupun test otorisasi staff end-to-end.
-- Belum ada rate limiting pada registrasi/login/tiket maupun scan check-in.
+- **E4.1–E4.4 sudah ada** (`event_staff`, policy, halaman organizer, verification action, atomic `CheckInTicket` + audit `check_ins`, console scanner + manual fallback). **E4.5 belum ada**: test otorisasi staff end-to-end/IDOR masih tersebar di `CheckInPageTest` dan belum ada ringkasan test khusus E4.5.
+- Rate limiting baru ada di `POST /organizer/events/{event}/check-in` (`throttle:60,1`); registrasi, login, dan halaman tiket belum di-throttle.
 - Email tiket & notifikasi belum dikirim (hanya email verifikasi/reset via Fortify).
 - Belum ada analytics organizer, participant list, export, deployment (E5–E6).
 - Test konkurensi (`tests/Feature/PostgresRegistrationConcurrencyTest.php` + fixture registrasi, `tests/Feature/PostgresCheckInConcurrencyTest.php` + `tests/Fixtures/check_in_ticket.php`) butuh PostgreSQL, `PHP_BINARY`, dan menambah ~5–10 detik per test; memakai `DatabaseTruncation` karena `RefreshDatabase` membungkus transaksi.
@@ -207,8 +212,8 @@ Konvensi halaman: folder `resources/js/pages` **lowercase**; nama prop Inertia h
 
 ## 9. Untuk session berikutnya
 
-1. Baca `docs/backlog.md` untuk slice aktif, lalu `docs/domain-rules.md` bagian Check-in sebelum mendesain E4.4.
-2. E4.4–E4.5 kemungkinan butuh: route/controller scanner per event, policy `checkIn` untuk staff yang di-assign + organizer + admin, halaman scanner dengan hasil `VerifyTicket`/`CheckInTicket`, manual fallback (method `manual`), dan test otorisasi/IDOR end-to-end. Reuse `EventStaff`/`EventPolicy::manageStaff` untuk scoping staff per event.
+1. Baca `docs/backlog.md` untuk slice aktif, lalu `docs/domain-rules.md` bagian Check-in sebelum mendesain E4.5.
+2. E4.5 fokus pada penguatan test: duplikat scan lewat HTTP, token invalid/revoked/cancelled/wrong-event, IDOR dengan menukar ID event di route, dan batas otorisasi staff vs organizer vs admin. Implementasi E4.4 sudah mencakup sebagian; jangan duplikasi test yang sama.
 3. Migration baru harus additive/reversible; **jangan edit migration yang sudah dijalankan**.
 4. Perintah penting:
    - `composer run dev` (serve + queue + vite)

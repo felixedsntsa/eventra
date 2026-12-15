@@ -31,6 +31,12 @@ export default function Edit({ event, categories }: EditProps) {
                         >
                             Manage staff
                         </Link>
+                        <Link
+                            href={`/organizer/events/${event.id}/check-in`}
+                            className="text-sm font-medium text-indigo-600 hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300"
+                        >
+                            Check-in
+                        </Link>
                     </div>
 
                     <EventLifecycleActions eventId={event.id} status={event.status} />

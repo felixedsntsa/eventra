@@ -62,6 +62,23 @@ class EventPolicy
         return $this->canManage($user, $event);
     }
 
+    /**
+     * Determine whether the user can run check-in for the event.
+     *
+     * Platform admins and the owning organizer always qualify. Event staff must
+     * hold an explicit assignment for this event.
+     */
+    public function checkIn(User $user, Event $event): bool
+    {
+        if ($this->canManage($user, $event)) {
+            return true;
+        }
+
+        return $user->eventStaffAssignments()
+            ->where('event_id', $event->id)
+            ->exists();
+    }
+
     private function canManage(User $user, Event $event): bool
     {
         return $user->isPlatformAdmin() || $this->ownsEvent($user, $event);
