@@ -8,6 +8,7 @@ use App\Models\Category;
 use App\Models\Event;
 use App\Models\OrganizerProfile;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 /**
@@ -24,7 +25,6 @@ class EventFactory extends Factory
     {
         $title = Str::title(fake()->unique()->words(3, true));
         $startsAt = fake()->dateTimeBetween('+1 week', '+2 months');
-        $endsAt = (clone $startsAt)->modify('+3 hours');
 
         return [
             'organizer_profile_id' => OrganizerProfile::factory(),
@@ -39,10 +39,10 @@ class EventFactory extends Factory
             'venue_address' => fake()->address(),
             'online_url' => null,
             'starts_at' => $startsAt,
-            'ends_at' => $endsAt,
+            'ends_at' => fn (array $attributes) => Carbon::parse($attributes['starts_at'])->addHours(3),
             'timezone' => 'UTC',
-            'registration_opens_at' => (clone $startsAt)->modify('-2 weeks'),
-            'registration_closes_at' => (clone $startsAt)->modify('-1 hour'),
+            'registration_opens_at' => fn (array $attributes) => Carbon::parse($attributes['starts_at'])->subWeeks(2),
+            'registration_closes_at' => fn (array $attributes) => Carbon::parse($attributes['starts_at'])->subHour(),
             'capacity' => fake()->numberBetween(10, 500),
             'status' => EventStatus::Draft,
             'published_at' => null,
