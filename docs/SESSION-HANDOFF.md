@@ -1,0 +1,191 @@
+# Session Handoff
+
+Context untuk session OpenCode baru. Dokumen ini merangkum **apa yang sudah ada di repo**, bukan rencana. Baca ini dulu sebelum membuka file lain.
+
+- Status terakhir: Epic **E0–E3 selesai**, suite **201 test / 1026 assertion lulus**.
+- Commit terakhir: `67c789a` (E3.7 concurrency test). Belum di-push ke `origin`.
+- Langkah berikutnya: **E4.1 event staff assignment**, lalu E4.2–E4.4 check-in.
+- Dokumen produk tetap sumber kebenaran: `docs/PRD.md`, `docs/domain-rules.md`, `docs/database.md`, `docs/security.md`, `docs/testing.md`, `docs/architecture.md`, `docs/adr/*`.
+
+> Peringatan: `AGENTS.md` bagian "Baseline and framework quirks" sudah **stale** (menyebut SQLite, baseline merah, "No CI", "JS/JSX"). Kondisi nyata: PostgreSQL, baseline hijau, CI ada, frontend TypeScript. Jangan percaya klaim lama itu.
+
+## 1. Overview & tech stack
+
+Eventra = manajemen event + tiket QR gratis (MVP tanpa pembayaran).
+
+| Lapisan | Versi terpasang |
+| --- | --- |
+| PHP | ^8.3 |
+| Laravel | ^13.17 |
+| Inertia Laravel / React | ^3.8 / ^3.11 |
+| React | ^19.3 |
+| Tailwind CSS | ^4 |
+| Vite | ^8 |
+| TypeScript | ^7 (typecheck aktif) |
+| PHPUnit | ^12.5 |
+| Database | PostgreSQL (dev `eventra`, test `eventra_test`, CI `postgres:17`) |
+
+Paket domain: `laravel/fortify` (auth), `inertiajs/inertia-laravel`. QR memakai `bacon/bacon-qr-code` yang sudah ikut terpasang lewat Fortify — **jangan tambah dependency baru** tanpa persetujuan.
+
+Arsitektur: modular monolith, Inertia sebagai transport (tanpa REST API terpisah), logika bisnis di `app/Actions/*`.
+
+## 2. Fitur yang sudah selesai
+
+- **E0 Foundation** — Inertia+React+TS, PostgreSQL/UTC, Pint, PHPUnit, CI (`.github/workflows/ci.yml`), brand assets.
+- **E1 Identity** — Fortify (register, reset password, email verification), organizer onboarding/dashboard/profile, capability authorization, admin bootstrap command.
+- **E2 Event lifecycle** — kategori, event CRUD organizer, draft→publish→cancel, halaman publik `/events` (search/filter/pagination) dan detail `/events/{slug}`.
+- **E3 Registration & ticketing** — registrasi aman kapasitas, tiket otomatis, token QR HMAC, wallet tiket `/my/tickets` + detail QR, hardening status publik, test konkurensi PostgreSQL.
+
+## 3. Lokasi file penting
+
+### Events
+- `app/Actions/Events/CreateEvent.php`, `UpdateEvent.php`, `PublishEvent.php`, `CancelEvent.php`
+- `app/Http/Controllers/Organizer/EventController.php`
+- `app/Http/Requests/StoreEventRequest.php`, `UpdateEventRequest.php`, `Concerns/ValidatesEventInput.php`
+- `app/Policies/EventPolicy.php`
+- `app/Models/Event.php`, `app/Enums/EventStatus.php`, `app/Enums/EventType.php`
+
+### Registrasi & tiket
+- `app/Actions/Registrations/RegisterForEvent.php` — lock baris event, cek window/kapasitas/duplikat, buat registrasi + tiket dalam satu transaksi
+- `app/Actions/Tickets/IssueTicket.php`, `TicketToken.php`, `RenderTicketQrCode.php`
+- `app/Http/Controllers/Public/RegistrationController.php`
+- `app/Http/Controllers/Attendee/TicketController.php`
+- `app/Policies/TicketPolicy.php`
+- `app/Models/Registration.php`, `app/Models/Ticket.php`
+
+### Public discovery
+- `app/Http/Controllers/Public/EventController.php` (index + show + `registrationStatus()`)
+- `app/Http/Requests/BrowseEventsRequest.php`
+
+### Identity & organizer
+- `app/Actions/Fortify/{CreateNewUser,ResetUserPassword,PasswordValidationRules}.php`
+- `app/Providers/FortifyServiceProvider.php`, `config/fortify.php`
+- `app/Http/Controllers/Organizer/{Dashboard,Onboarding,Profile}Controller.php`
+- `app/Policies/OrganizerProfilePolicy.php`
+- `app/Console/Commands/CreatePlatformAdmin.php` → `php artisan eventra:create-admin {email}`
+- `app/Http/Middleware/HandleInertiaRequests.php` — shared props `auth.user`, `flash`
+
+### Frontend entry
+- `resources/js/app.tsx` — **sengaja** memanggil `createInertiaApp()` tanpa resolver manual; `@inertiajs/vite` menyuntik import halaman
+- `resources/views/app.blade.php` — memakai `<x-inertia::head />` dan `<x-inertia::app />`
+- `vite.config.js`, `tsconfig.json`, `resources/css/app.css`
+
+## 4. Database
+
+Semua timestamp `timestampTz`, disimpan UTC. Timezone event disimpan sebagai string IANA di `events.timezone` dan dipakai saat render.
+
+| Migration | Tabel |
+| --- | --- |
+| `0001_01_01_000000_create_users_table.php` | `users`, `password_reset_tokens`, `sessions` |
+| `2026_12_08_133339_create_organizer_profiles_table.php` | `organizer_profiles` |
+| `2026_12_08_133342_add_is_platform_admin_to_users_table.php` | kolom `users.is_platform_admin` |
+| `2026_12_08_133343_add_lower_email_unique_index_to_users_table.php` | unique index `lower(email)` |
+| `2026_12_09_005629_create_categories_table.php` | `categories` |
+| `2026_12_09_010549_create_events_table.php` | `events` |
+| `2026_12_10_050704_create_registrations_table.php` | `registrations` |
+| `2026_12_10_050705_create_tickets_table.php` | `tickets` |
+
+**Relasi**
+- `users` 1–1 `organizer_profiles` (cascade delete), 1–N `registrations` (`attendee_id`)
+- `organizer_profiles` 1–N `events` (cascade delete)
+- `categories` 1–N `events` (`nullOnDelete`), `events` 1–N `registrations` (cascade), `registrations` 1–1 `tickets` (cascade)
+
+**Kolom penting**
+- `events`: `organizer_profile_id`, `category_id`, `title`, `slug` (unique), `summary`, `description`, `cover_image_path`, `event_type`, `venue_name`, `venue_address`, `online_url`, `starts_at`, `ends_at`, `timezone`, `registration_opens_at`, `registration_closes_at`, `capacity`, `status`, `published_at`, `cancelled_at`. Index: `(status, starts_at)`, `(category_id, starts_at)`, `(organizer_profile_id, starts_at)`.
+- `registrations`: `event_id`, `attendee_id`, `status`, `registered_at`, `cancelled_at`. **Unique `(event_id, attendee_id)`** (unconditional), index `(event_id, status)`, `(attendee_id, created_at)`, CHECK `status IN ('confirmed','cancelled')`.
+- `tickets`: `registration_id` (unique), `public_reference` (unique, 32), `qr_token_hash` (unique, 64), `status`, `issued_at`, `checked_in_at`, CHECK `status IN ('valid','checked_in','revoked')`.
+- `organizer_profiles`: `user_id` (unique), `display_name`, `description`, `logo_path`.
+
+**Enum values** (`app/Enums/`)
+- `EventStatus`: `draft`, `published`, `cancelled`, `completed`
+- `EventType`: `in_person`, `online`
+- `RegistrationStatus`: `confirmed`, `cancelled`
+- `TicketStatus`: `valid`, `checked_in`, `revoked`
+
+**Factory states** (pakai ini di test, jangan set manual)
+- `EventFactory`: `->published()`, `->online()`
+- `RegistrationFactory`: `->cancelled()`
+- `TicketFactory`: `->checkedIn()`, `->revoked()`
+- `UserFactory`: `->unverified()`, `->platformAdmin()`
+- `CategoryFactory`, `OrganizerProfileFactory`
+
+## 5. Route (`routes/web.php` + Fortify)
+
+Publik:
+- `GET /` → `home`
+- `GET /events` → `events.index`
+- `GET /events/{event:slug}` → `events.show`
+
+Grup `auth` + `verified`:
+- `POST /events/{event:slug}/register` → `events.register`
+- `GET /my/tickets` → `tickets.index` (`?filter=upcoming|past`)
+- `GET /my/tickets/{ticket:public_reference}` → `tickets.show` (owner-only via `TicketPolicy`)
+
+Organizer:
+- `GET /organizer` → `organizer.dashboard`
+- `GET|POST /organizer/onboarding` → `organizer.onboarding[.store]`
+- `GET /organizer/profile/{organizerProfile}/edit`, `PUT /organizer/profile/{organizerProfile}` → `organizer.profile.*`
+- `GET /organizer/events`, `GET /organizer/events/create`, `POST /organizer/events`, `GET /organizer/events/{event}/edit`, `PUT /organizer/events/{event}`, `POST .../publish`, `POST .../cancel`
+
+Admin:
+- `GET /admin` → `admin.dashboard` (gate `access-platform-admin`)
+
+Fortify (tanpa prefix, `config/fortify.php`): `/login`, `/logout`, `/register`, `/forgot-password`, `/reset-password/{token}`, `/email/verify`, `/email/verify/{id}/{hash}`, `/email/verification-notification`, `/user/confirm-password`, `/user/confirmed-password-status`. Hanya `registration`, `resetPasswords`, `emailVerification` aktif.
+
+Catatan: route organizer sengaja **tidak** dibatasi middleware role; otorisasi lewat Policy/Gate. Route model binding memakai slug/public reference, bukan ID.
+
+## 6. Frontend yang bisa dipakai ulang
+
+- Layout: `resources/js/layouts/AppLayout.tsx` (prop `title`, `children`; nav auth-aware; render `flash.success/error`), `AuthLayout.tsx`.
+- UI: `components/ui/Button.tsx` (`variant: primary|secondary|ghost`), `Input.tsx`, `Select.tsx`, `Textarea.tsx`, `FormField.tsx` (`label`, `htmlFor`, `error`, `hint`, `children`), `Alert.tsx` (`tone: success|error`).
+- Events: `components/events/EventForm.tsx`, `EventLifecycleActions.tsx`, `EventStatusBadge.tsx`, `PublicEventCard.tsx`.
+- Lain: `components/EventraLogo.tsx`, `lib/cn.ts`, `types/index.ts` (semua tipe props Inertia ada di sini — tambahkan tipe baru di file ini).
+- Halaman: `pages/Home.tsx`, `pages/auth/*`, `pages/events/{Index,Show}.tsx`, `pages/organizer/*`, `pages/tickets/{Index,Show}.tsx`, `pages/admin/Dashboard.tsx`.
+
+Konvensi halaman: folder `resources/js/pages` **lowercase**; nama prop Inertia harus cocok dengan `Inertia::render('tickets/Index', [...])`. Komponen memakai default export. Styling Tailwind 4 dengan dukungan dark mode.
+
+## 7. Konvensi & keputusan arsitektur
+
+- Controller tipis; multi-step logic di `app/Actions/*` dibungkus `DB::transaction`.
+- Validasi di Form Request; otorisasi di Policy/Gate; aktor selalu dari `auth()`/`$request->user()`, tidak pernah dari input.
+- Model memakai atribut `#[Fillable]` / `#[Hidden]` (bukan `$fillable`). Field kepemilikan/status/timestamp tidak mass-assignable.
+- Enum PHP untuk status; label UI di method `label()`.
+- PHPDoc array shapes untuk payload controller/action; deskriptif naming.
+- Format: `vendor/bin/pint --dirty --format agent`. Test: PHPUnit class (bukan Pest), `php artisan test --compact`.
+- Free tickets only. Tidak ada REST API.
+- ADR: `docs/adr/0002` (Inertia, no separate API), `0004` (PostgreSQL/UTC), `0005` (capability authorization), `0006` (token tiket HMAC).
+
+**Aturan domain yang sudah diterapkan**
+- Registrasi hanya jika `now >= registration_opens_at`, `now < registration_closes_at`, event `published`, `now < ends_at`, kapasitas belum penuh; hanya `confirmed` yang dihitung.
+- Duplikat per `(event_id, attendee_id)`; pelanggaran unique dipetakan ke error validasi `registration` yang sama.
+- Tiket selalu dibuat dalam transaksi registrasi.
+- Token QR: `v1.` + base64url HMAC-SHA-256 dari `v1:ticket:{public_reference}` dengan `APP_KEY`; **hanya `sha256(token)`** yang disimpan; token di-render ulang saat dibuka wallet. Rotasi `APP_KEY` membatalkan token lama.
+- `online_url` tidak pernah dikirim ke halaman publik maupun wallet.
+- Detail event publik: status registrasi `open | not_open | closed | cancelled`; `closed` dipakai untuk event berakhir, kapasitas penuh, window tutup/tidak ada.
+
+## 8. Keterbatasan & pekerjaan tersisa
+
+- **Belum ada check-in** (Epic E4): belum ada `event_staff`, scanner, `CheckInTicket`, maupun kolom tambahan.
+- Belum ada rate limiting pada registrasi/login/tiket.
+- Email tiket & notifikasi belum dikirim (hanya email verifikasi/reset via Fortify).
+- Belum ada analytics organizer, participant list, export, deployment (E5–E6).
+- Test konkurensi (`tests/Feature/PostgresRegistrationConcurrencyTest.php` + `tests/Fixtures/register_attendee.php`) butuh PostgreSQL, `PHP_BINARY`, dan menambah ~10 detik; memakai `DatabaseTruncation` karena `RefreshDatabase` membungkus transaksi.
+- Tidak ada automated frontend test, ESLint, atau Prettier. Jangan klaim menjalankannya.
+- `tests/TestCase.php` tidak mengaktifkan `RefreshDatabase` global — trait dipilih per test.
+- `docs/database.md` menargetkan PostgreSQL; SQLite tidak dipakai di mana pun.
+- Baseline `HomePageTest`/suite hijau; jika ada kegagalan, itu regresi baru.
+
+## 9. Untuk session berikutnya
+
+1. Baca `docs/backlog.md` untuk slice aktif, lalu `docs/domain-rules.md` bagian Check-in sebelum mendesain E4.
+2. E4 kemungkinan butuh: tabel `event_staff_assignments`, policy staff-per-event, action atomic `CheckInTicket` dengan `SELECT ... FOR UPDATE` + status `checked_in`/`already_checked_in`, dan halaman scanner. Belum ada keputusan final — konfirmasi ke manusia dulu.
+3. Migration baru harus additive/reversible; **jangan edit migration yang sudah dijalankan**.
+4. Perintah penting:
+   - `composer run dev` (serve + queue + vite)
+   - `php artisan test --compact` / `php artisan test --compact --filter=...`
+   - `vendor/bin/pint --dirty --format agent`
+   - `npm run typecheck`, `npm run build`
+   - `php artisan eventra:create-admin {email}` (opsional `--name=` / `--password=`; membuat atau mempromosikan user terverifikasi; belum ada akun admin di DB dev)
+5. Mail lokal lewat Mailpit (`127.0.0.1:1025`, UI `http://localhost:8025`); test memakai `MAIL_MAILER=array`.
+6. Setiap perubahan perilaku: update `docs/backlog.md` + dokumen terkait, tambah feature test (termasuk batas otorisasi/IDOR), lalu commit kecil per slice.
+7. Laporkan hasil nyata: perintah yang dijalankan, jumlah test lulus/gagal, dan risiko. Jangan mengklaim pengecekan yang tidak dijalankan.
