@@ -2,9 +2,9 @@
 
 Context untuk session OpenCode baru. Dokumen ini merangkum **apa yang sudah ada di repo**, bukan rencana. Baca ini dulu sebelum membuka file lain.
 
-- Status terakhir: Epic **E0–E3 selesai** plus **E4.1 event staff assignments** dan **E4.2 ticket verification**; suite **222 test / 1105 assertion lulus** (satu run awal sempat gagal karena flake lama di `PublicEventDetailTest`, lalu lulus saat diulang).
-- Commit terakhir: `6f2e409` (E4.1 event staff assignments). E4.2 belum di-commit.
-- Langkah berikutnya: **E4.3 atomic check-in action and audit record**, lalu E4.4–E4.5.
+- Status terakhir: Epic **E0–E3 selesai** plus **E4.1–E4.3** (staff assignments, ticket verification, atomic check-in + audit); suite **231 test / 1146 assertion lulus**.
+- Branch aktif: **`feature/check-in-audit`**. Commit E4.3: `E4.3 add atomic check-in action and audit record` (belum di-push).
+- Langkah berikutnya: **E4.4 build check-in UI and manual fallback**, lalu E4.5.
 - Dokumen produk tetap sumber kebenaran: `docs/PRD.md`, `docs/domain-rules.md`, `docs/database.md`, `docs/security.md`, `docs/testing.md`, `docs/architecture.md`, `docs/adr/*`.
 
 > Peringatan: `AGENTS.md` bagian "Baseline and framework quirks" sudah **stale** (menyebut SQLite, baseline merah, "No CI", "JS/JSX"). Kondisi nyata: PostgreSQL, baseline hijau, CI ada, frontend TypeScript. Jangan percaya klaim lama itu.
@@ -37,6 +37,7 @@ Arsitektur: modular monolith, Inertia sebagai transport (tanpa REST API terpisah
 - **E3 Registration & ticketing** — registrasi aman kapasitas, tiket otomatis, token QR HMAC, wallet tiket `/my/tickets` + detail QR, hardening status publik, test konkurensi PostgreSQL.
 - **E4.1 Event staff assignments** — organizer/platform admin dapat assign user terdaftar per event lewat `/organizer/events/{event}/staff`, unique `(event_id, user_id)`, aktor assignment dari `auth()`.
 - **E4.2 Ticket verification** — action read-only `VerifyTicket` mengubah raw token menjadi outcome `valid`, `already_checked_in`, `invalid`, `revoked`, `wrong_event`, atau `cancelled`; belum mengubah status atau menulis `check_ins`.
+- **E4.3 Atomic check-in** — `CheckInTicket` melakukan lock baris tiket, transisi `valid → checked_in`, dan menulis audit `check_ins` (aktor, event, timestamp, method `qr|manual`) dalam satu transaksi. Test konkurensi PostgreSQL membuktikan hanya satu scan yang menang.
 
 ## 3. Lokasi file penting
 
@@ -67,8 +68,11 @@ Arsitektur: modular monolith, Inertia sebagai transport (tanpa REST API terpisah
 - `app/Models/EventStaff.php`
 
 ### Check-in
-- `app/Actions/CheckIn/VerifyTicket.php` — read-only token verification
-- `app/Enums/TicketVerificationOutcome.php`
+- `app/Actions/CheckIn/VerifyTicket.php` — read-only token verification + shared `classify()`
+- `app/Actions/CheckIn/CheckInTicket.php` — atomic lock, status transition, audit insert
+- `app/Enums/TicketVerificationOutcome.php`, `app/Enums/CheckInMethod.php`
+- `app/Models/CheckIn.php`
+- `tests/Fixtures/check_in_ticket.php`, `tests/Feature/PostgresCheckInConcurrencyTest.php`
 
 ### Identity & organizer
 - `app/Actions/Fortify/{CreateNewUser,ResetUserPassword,PasswordValidationRules}.php`
@@ -98,12 +102,14 @@ Semua timestamp `timestampTz`, disimpan UTC. Timezone event disimpan sebagai str
 | `2026_12_10_050704_create_registrations_table.php` | `registrations` |
 | `2026_12_10_050705_create_tickets_table.php` | `tickets` |
 | `2026_12_15_040112_create_event_staff_table.php` | `event_staff` |
+| `2026_12_15_042340_create_check_ins_table.php` | `check_ins` |
 
 **Relasi**
 - `users` 1–1 `organizer_profiles` (cascade delete), 1–N `registrations` (`attendee_id`)
 - `organizer_profiles` 1–N `events` (cascade delete)
 - `categories` 1–N `events` (`nullOnDelete`), `events` 1–N `registrations` (cascade), `registrations` 1–1 `tickets` (cascade)
 - `events` 1–N `event_staff` (cascade), `users` 1–N `event_staff` sebagai staff dan sebagai `assigned_by`
+- `events` 1–N `check_ins` (cascade), `tickets` 1–1 `check_ins` (cascade), `users` 1–N `check_ins` sebagai `checked_in_by`
 
 **Kolom penting**
 - `events`: `organizer_profile_id`, `category_id`, `title`, `slug` (unique), `summary`, `description`, `cover_image_path`, `event_type`, `venue_name`, `venue_address`, `online_url`, `starts_at`, `ends_at`, `timezone`, `registration_opens_at`, `registration_closes_at`, `capacity`, `status`, `published_at`, `cancelled_at`. Index: `(status, starts_at)`, `(category_id, starts_at)`, `(organizer_profile_id, starts_at)`.
@@ -111,19 +117,22 @@ Semua timestamp `timestampTz`, disimpan UTC. Timezone event disimpan sebagai str
 - `tickets`: `registration_id` (unique), `public_reference` (unique, 32), `qr_token_hash` (unique, 64), `status`, `issued_at`, `checked_in_at`, CHECK `status IN ('valid','checked_in','revoked')`.
 - `organizer_profiles`: `user_id` (unique), `display_name`, `description`, `logo_path`.
 - `event_staff`: `event_id`, `user_id`, `assigned_by` (users), timestamps. Unique `(event_id, user_id)`, index `user_id`.
+- `check_ins`: `ticket_id` (**unique**), `event_id`, `checked_in_by` (users), `checked_in_at`, `method`, timestamps. Index `(event_id, checked_in_at)`, CHECK `method IN ('qr','manual')`.
 
 **Enum values** (`app/Enums/`)
 - `EventStatus`: `draft`, `published`, `cancelled`, `completed`
 - `EventType`: `in_person`, `online`
 - `RegistrationStatus`: `confirmed`, `cancelled`
 - `TicketStatus`: `valid`, `checked_in`, `revoked`
+- `TicketVerificationOutcome`: `valid`, `already_checked_in`, `invalid`, `revoked`, `wrong_event`, `cancelled`
+- `CheckInMethod`: `qr`, `manual`
 
 **Factory states** (pakai ini di test, jangan set manual)
 - `EventFactory`: `->published()`, `->online()`
 - `RegistrationFactory`: `->cancelled()`
 - `TicketFactory`: `->checkedIn()`, `->revoked()`
 - `UserFactory`: `->unverified()`, `->platformAdmin()`
-- `CategoryFactory`, `OrganizerProfileFactory`, `EventStaffFactory`
+- `CategoryFactory`, `OrganizerProfileFactory`, `EventStaffFactory`, `CheckInFactory` (`->manual()`)
 
 ## 5. Route (`routes/web.php` + Fortify)
 
@@ -182,14 +191,15 @@ Konvensi halaman: folder `resources/js/pages` **lowercase**; nama prop Inertia h
 - Detail event publik: status registrasi `open | not_open | closed | cancelled`; `closed` dipakai untuk event berakhir, kapasitas penuh, window tutup/tidak ada.
 - Staff assignment: hanya organizer pemilik event atau platform admin (`EventPolicy::manageStaff`); staff harus user terdaftar, unik per `(event_id, user_id)`, `assigned_by` diambil dari `auth()`.
 - Verifikasi tiket check-in dilakukan per event: lookup hanya lewat `sha256(token)`, event dicek sebelum status tiket, lalu urutan hasil `invalid → wrong_event → revoked → already_checked_in → cancelled → valid`. `VerifyTicket` tidak menulis apa pun.
+- Check-in atomik: `CheckInTicket` mengunci baris tiket (`lockForUpdate`) di dalam transaksi, memakai ulang `VerifyTicket::classify()`, lalu mengisi `tickets.status/checked_in_at` dan `check_ins` (unique `ticket_id`) dalam transaksi yang sama. Pemindaian kedua menghasilkan `already_checked_in`; unique constraint menjadi pengaman terakhir.
 
 ## 8. Keterbatasan & pekerjaan tersisa
 
-- **E4.1–E4.2 sudah ada** (`event_staff`, policy, halaman organizer, verification action). **Check-in E4.3–E4.5 belum ada**: belum ada `CheckInTicket`, tabel `check_ins`, scanner, maupun manual fallback.
-- Belum ada rate limiting pada registrasi/login/tiket.
+- **E4.1–E4.3 sudah ada** (`event_staff`, policy, halaman organizer, verification action, atomic `CheckInTicket` + audit `check_ins`). **E4.4–E4.5 belum ada**: belum ada route/controller/scanner UI, manual fallback, maupun test otorisasi staff end-to-end.
+- Belum ada rate limiting pada registrasi/login/tiket maupun scan check-in.
 - Email tiket & notifikasi belum dikirim (hanya email verifikasi/reset via Fortify).
 - Belum ada analytics organizer, participant list, export, deployment (E5–E6).
-- Test konkurensi (`tests/Feature/PostgresRegistrationConcurrencyTest.php` + `tests/Fixtures/register_attendee.php`) butuh PostgreSQL, `PHP_BINARY`, dan menambah ~10 detik; memakai `DatabaseTruncation` karena `RefreshDatabase` membungkus transaksi.
+- Test konkurensi (`tests/Feature/PostgresRegistrationConcurrencyTest.php` + fixture registrasi, `tests/Feature/PostgresCheckInConcurrencyTest.php` + `tests/Fixtures/check_in_ticket.php`) butuh PostgreSQL, `PHP_BINARY`, dan menambah ~5–10 detik per test; memakai `DatabaseTruncation` karena `RefreshDatabase` membungkus transaksi.
 - Tidak ada automated frontend test, ESLint, atau Prettier. Jangan klaim menjalankannya.
 - `tests/TestCase.php` tidak mengaktifkan `RefreshDatabase` global — trait dipilih per test.
 - `docs/database.md` menargetkan PostgreSQL; SQLite tidak dipakai di mana pun.
@@ -197,8 +207,8 @@ Konvensi halaman: folder `resources/js/pages` **lowercase**; nama prop Inertia h
 
 ## 9. Untuk session berikutnya
 
-1. Baca `docs/backlog.md` untuk slice aktif, lalu `docs/domain-rules.md` bagian Check-in sebelum mendesain E4.2.
-2. E4.3–E4.4 kemungkinan butuh: tabel `check_ins`, action atomic `CheckInTicket` dengan `SELECT ... FOR UPDATE` + status `checked_in`/`already_checked_in`, dan halaman scanner. Reuse `VerifyTicket`/`TicketVerificationOutcome` untuk klasifikasi hasil dan `EventStaff`/`EventPolicy::manageStaff` untuk otorisasi staff per event.
+1. Baca `docs/backlog.md` untuk slice aktif, lalu `docs/domain-rules.md` bagian Check-in sebelum mendesain E4.4.
+2. E4.4–E4.5 kemungkinan butuh: route/controller scanner per event, policy `checkIn` untuk staff yang di-assign + organizer + admin, halaman scanner dengan hasil `VerifyTicket`/`CheckInTicket`, manual fallback (method `manual`), dan test otorisasi/IDOR end-to-end. Reuse `EventStaff`/`EventPolicy::manageStaff` untuk scoping staff per event.
 3. Migration baru harus additive/reversible; **jangan edit migration yang sudah dijalankan**.
 4. Perintah penting:
    - `composer run dev` (serve + queue + vite)

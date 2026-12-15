@@ -40,7 +40,7 @@ Work in small vertical slices. Each task must have tests and acceptance evidence
 ## EPIC E4 — Check-in
 - [x] E4.1 Add event staff assignments.
 - [x] E4.2 Implement ticket verification action. (`VerifyTicket` resolves a raw token by SHA-256 hash and reports `valid`, `already_checked_in`, `invalid`, `revoked`, `wrong_event`, or `cancelled` without mutating the ticket)
-- [ ] E4.3 Implement atomic check-in action and audit record.
+- [x] E4.3 Implement atomic check-in action and audit record. (`CheckInTicket` locks the ticket row with `SELECT ... FOR UPDATE`, transitions it to `checked_in`, and inserts a unique `check_ins` audit row with actor/event/timestamp/method; a PostgreSQL concurrency test proves exactly one winner)
 - [ ] E4.4 Build check-in UI and manual fallback.
 - [ ] E4.5 Add duplicate/invalid/wrong-event/unauthorized tests.
 

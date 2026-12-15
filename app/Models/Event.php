@@ -73,4 +73,9 @@ class Event extends Model
     {
         return $this->hasMany(EventStaff::class);
     }
+
+    public function checkIns(): HasMany
+    {
+        return $this->hasMany(CheckIn::class);
+    }
 }

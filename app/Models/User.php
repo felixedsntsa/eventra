@@ -60,6 +60,11 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(EventStaff::class, 'user_id');
     }
 
+    public function performedCheckIns(): HasMany
+    {
+        return $this->hasMany(CheckIn::class, 'checked_in_by');
+    }
+
     public function isPlatformAdmin(): bool
     {
         return (bool) $this->getAttribute('is_platform_admin');
