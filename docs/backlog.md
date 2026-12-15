@@ -35,7 +35,7 @@ Work in small vertical slices. Each task must have tests and acceptance evidence
 - [x] E3.4 Implement opaque QR token issuance and hash storage. (HMAC-derived `v1.` token, SHA-256 hash only, wallet re-render, ADR 0006)
 - [x] E3.5 Build attendee ticket wallet/detail. (`/my/tickets` with upcoming/past filters, `/my/tickets/{public_reference}` owner-only detail with server-rendered QR code)
 - [x] E3.6 Add registration/ticket feature tests. (Capacity/window boundaries, atomic ticket issuance, forged attendee/timestamp ignored, cascades, wallet authorization/ordering/route-key security, revoked state, and public full/ended status consistency)
-- [ ] E3.7 Add PostgreSQL concurrency test.
+- [x] E3.7 Add PostgreSQL concurrency test. (Multiple real PHP processes race on the same event against the PostgreSQL test database; capacity, one-ticket-per-registration, and duplicate-attendee races are asserted)
 
 ## EPIC E4 — Check-in
 - [ ] E4.1 Add event staff assignments.

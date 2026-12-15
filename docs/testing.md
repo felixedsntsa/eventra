@@ -20,6 +20,7 @@
 - Assert one ticket per registration.
 - Assert one successful check-in per ticket.
 - Validate foreign keys, unique constraints, and check constraints.
+- Concurrency coverage lives in `PostgresRegistrationConcurrencyTest`: it starts several real PHP processes that synchronize on a shared start time and register for the same event. It uses `DatabaseTruncation` (not a wrapping transaction) so child processes can see committed fixtures, and truncates again on teardown.
 
 ## Local PostgreSQL test database
 - Create a separate `eventra_test` database with the same ICU settings as `eventra`.
