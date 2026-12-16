@@ -2,9 +2,9 @@
 
 Context untuk session OpenCode baru. Dokumen ini merangkum **apa yang sudah ada di repo**, bukan rencana. Baca ini dulu sebelum membuka file lain.
 
-- Status terakhir: Epic **E0–E3 selesai**, **E4.1–E4.5 selesai**, **E5.1 organizer dashboard metrics**, **E5.2 participant list and search**, dan **E5.3 authorized CSV export**; suite **272 test / 1481 assertion lulus**.
-- Slice E5.3 dikerjakan di branch **`feature/participant-csv-export`** lalu di-merge ke `main`; basis `main` sebelumnya: `a19a442` (PR E5.2).
-- Langkah berikutnya: **E5.4 confirmation notifications**, lalu E5.5 analytics page.
+- Status terakhir: Epic **E0–E3 selesai**, **E4.1–E4.5 selesai**, **E5.1 organizer dashboard metrics**, **E5.2 participant list and search**, **E5.3 authorized CSV export**, dan **E5.4 confirmation notifications**; suite **275 test / 1509 assertion lulus**.
+- Slice E5.4 dikerjakan di branch **`feature/registration-notification`** lalu di-merge ke `main`; basis `main` sebelumnya: `faae093` (PR E5.3).
+- Langkah berikutnya: **E5.5 event analytics page**, lalu E6.
 - Dokumen produk tetap sumber kebenaran: `docs/PRD.md`, `docs/domain-rules.md`, `docs/database.md`, `docs/security.md`, `docs/testing.md`, `docs/architecture.md`, `docs/adr/*`.
 
 > Peringatan: `AGENTS.md` bagian "Baseline and framework quirks" sudah **stale** (menyebut SQLite, baseline merah, "No CI", "JS/JSX"). Kondisi nyata: PostgreSQL, baseline hijau, CI ada, frontend TypeScript. Jangan percaya klaim lama itu.
@@ -41,6 +41,9 @@ Arsitektur: modular monolith, Inertia sebagai transport (tanpa REST API terpisah
 - **E4.4 Check-in console** — `GET|POST /organizer/events/{event}/check-in` merender halaman scanner + input referensi manual. Otorisasi `EventPolicy::checkIn` (organizer pemilik, platform admin, staff yang di-assign). Hasil check-in dikirim sebagai flash `check_in_result`; tiket event lain (`wrong_event`) tidak membocorkan referensi/nama attendee.
 - **E4.5 Outcome & authorization tests** — `CheckInOutcomeTest` (revoked, cancelled, token dimodifikasi, referensi event lain, duplikat oleh staff berbeda tetap memakai aktor/timestamp pertama, field status/method/actor tidak bisa di-override dari request) dan `CheckInAuthorizationTest` (staff event lain, organizer lain, user tanpa assignment, staff tidak boleh kelola staff, admin bisa check-in).
 - **E5.1 Organizer dashboard metrics** — `/organizer` menampilkan total event/published, registrasi confirmed, total check-in, dan kapasitas terpakai. Semua angka dihitung dari data tersimpan dan di-scope ke event milik profil organizer (bukan event organizer lain). Utilisasi = registrasi confirmed pada event non-cancelled yang punya `capacity` dibagi total `capacity` event tersebut; `null` jika belum ada kapasitas. Empty state tampil saat belum punya event.
+- **E5.2 Participant list and search** — `/organizer/events/{event}/participants` menampilkan peserta per event untuk owner/platform admin, dengan pencarian nama/email case-insensitive, pagination, waktu timezone event, dan payload tiket aman tanpa token/hash QR.
+- **E5.3 Authorized CSV export** — `/organizer/events/{event}/participants/export` mengunduh CSV event-scoped dengan filter pencarian yang sama, field aman, dan netralisasi formula spreadsheet.
+- **E5.4 Confirmation notification** — registrasi sukses mengantrekan `RegistrationConfirmed` setelah commit; email memuat waktu event dalam timezone event, lokasi atau label online, referensi tiket, dan tautan tiket, tanpa token/hash QR atau `online_url`. Registrasi yang ditolak tidak mengirim notifikasi.
 
 ## 3. Lokasi file penting
 
@@ -52,7 +55,8 @@ Arsitektur: modular monolith, Inertia sebagai transport (tanpa REST API terpisah
 - `app/Models/Event.php`, `app/Enums/EventStatus.php`, `app/Enums/EventType.php`
 
 ### Registrasi & tiket
-- `app/Actions/Registrations/RegisterForEvent.php` — lock baris event, cek window/kapasitas/duplikat, buat registrasi + tiket dalam satu transaksi
+- `app/Actions/Registrations/RegisterForEvent.php` — lock baris event, cek window/kapasitas/duplikat, buat registrasi + tiket dalam satu transaksi, lalu antrekan notifikasi konfirmasi setelah commit
+- `app/Notifications/RegistrationConfirmed.php` — notifikasi mail queued dengan waktu timezone event, lokasi/online label, referensi tiket, dan tautan wallet; tanpa token/hash QR atau `online_url`
 - `app/Actions/Tickets/IssueTicket.php`, `TicketToken.php`, `RenderTicketQrCode.php`
 - `app/Http/Controllers/Public/RegistrationController.php`
 - `app/Http/Controllers/Attendee/TicketController.php`
@@ -203,13 +207,14 @@ Konvensi halaman: folder `resources/js/pages` **lowercase**; nama prop Inertia h
 - Payload hasil check-in tidak pernah memuat `online_url`, token mentah, atau detail tiket event lain.
 - Participant list per event: hanya organizer pemilik atau platform admin (`EventPolicy::viewParticipants`); staff check-in, organizer lain, user tanpa profil, guest, dan akun belum terverifikasi ditolak. Mencakup registrasi `confirmed` dan `cancelled`. Pencarian case-insensitive pada nama/email attendee dengan wildcard `%`/`_` di-escape dan `q` maks 100 karakter. Payload hanya memuat field aman (nama, email, status/waktu registrasi dalam timezone event, `public_reference` tiket, status tiket, waktu check-in) tanpa token QR, hash token, atau `online_url`.
 - CSV participant export memakai `EventPolicy::viewParticipants`, query event yang sama, dan filter `q` yang sama; output streamed `text/csv; charset=UTF-8` dengan header aman, field tanpa token/hash QR atau `online_url`, timestamp timezone event, serta sel yang diawali `=`, `+`, `-`, `@`, tab, atau CR dinetralkan dengan apostrof di depan.
+- Notifikasi konfirmasi registrasi dikirim sebagai mail queued setelah transaksi registrasi commit. Email hanya memuat data event/tiket yang aman (waktu dalam timezone event, lokasi atau label online, `public_reference`, tautan wallet) dan tidak memuat token QR mentah, hash token, atau `online_url`. Registrasi yang gagal tidak mengirim notifikasi; wallet tetap menjadi sumber akses tiket jika email gagal.
 
 ## 8. Keterbatasan & pekerjaan tersisa
 
-- **E4.1–E4.5, E5.1, E5.2, dan E5.3 sudah ada** (check-in lengkap dengan audit, test outcome/otorisasi; dashboard organizer dengan metrics nyata; participant list/search per event dengan akses owner/admin; CSV export terotorisasi dengan data minimal). **E5.4–E5.5 belum ada**: notifikasi konfirmasi dan analytics page.
+- **E4.1–E4.5, E5.1, E5.2, E5.3, dan E5.4 sudah ada** (check-in lengkap dengan audit, test outcome/otorisasi; dashboard organizer dengan metrics nyata; participant list/search per event dengan akses owner/admin; CSV export terotorisasi dengan data minimal; notifikasi konfirmasi registrasi queued dengan data aman). **E5.5 belum ada**: analytics page.
 - Rate limiting baru ada di `POST /organizer/events/{event}/check-in` (`throttle:60,1`); registrasi, login, halaman tiket, participant list, dan CSV export belum di-throttle.
-- Email tiket & notifikasi belum dikirim (hanya email verifikasi/reset via Fortify).
-- Belum ada notifikasi konfirmasi, analytics page, atau deployment (E5–E6).
+- Email tiket & notifikasi konfirmasi baru dikirim lewat queue; email verifikasi/reset tetap via Fortify. Pengiriman aktual bergantung pada queue worker dan konfigurasi mail.
+- Belum ada analytics page atau deployment (E5–E6).
 - Test konkurensi (`tests/Feature/PostgresRegistrationConcurrencyTest.php` + fixture registrasi, `tests/Feature/PostgresCheckInConcurrencyTest.php` + `tests/Fixtures/check_in_ticket.php`) butuh PostgreSQL, `PHP_BINARY`, dan menambah ~5–10 detik per test; memakai `DatabaseTruncation` karena `RefreshDatabase` membungkus transaksi.
 - Tidak ada automated frontend test, ESLint, atau Prettier. Jangan klaim menjalankannya.
 - `tests/TestCase.php` tidak mengaktifkan `RefreshDatabase` global — trait dipilih per test.
@@ -218,8 +223,8 @@ Konvensi halaman: folder `resources/js/pages` **lowercase**; nama prop Inertia h
 
 ## 9. Untuk session berikutnya
 
-1. Baca `docs/backlog.md` untuk slice aktif, lalu `docs/PRD.md` FR-009/notifikasi terkait, `docs/security.md`, dan `docs/domain-rules.md` sebelum mendesain E5.4.
-2. E5.4–E5.5 (confirmation notifications, analytics page) belum ada; re-use pola controller tipis + Form Request + Policy, `AppLayout`, `Paginated<T>`, dan field peserta aman dari `EventParticipantController` (tanpa secrets/token QR).
+1. Baca `docs/backlog.md` untuk slice aktif, lalu `docs/PRD.md` FR-008/FR-009, `docs/security.md`, dan `docs/domain-rules.md` sebelum mendesain E5.5.
+2. E5.5 (event analytics page) belum ada; re-use pola controller tipis + Form Request + Policy, `AppLayout`, `Paginated<T>`, dan query metrics dari `OrganizerDashboardMetricsTest`/dashboard organizer.
 3. Migration baru harus additive/reversible; **jangan edit migration yang sudah dijalankan**.
 4. Perintah penting:
    - `composer run dev` (serve + queue + vite)

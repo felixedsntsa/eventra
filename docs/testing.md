@@ -13,6 +13,7 @@
 - Ticket issuance after successful registration.
 - Check-in valid/invalid/revoked/wrong-event/duplicate cases.
 - Admin-only category and moderation actions.
+- Registration success queues a confirmation notification with event-timezone details and a ticket link, without QR secrets or the online join URL; rejected registration sends none.
 - CSV export authorization, event scoping, search filtering, data minimization (no QR secrets), and spreadsheet formula neutralization.
 
 ## Database/concurrency tests

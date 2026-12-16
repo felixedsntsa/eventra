@@ -9,6 +9,7 @@ use App\Models\Event;
 use App\Models\Registration;
 use App\Models\Ticket;
 use App\Models\User;
+use App\Notifications\RegistrationConfirmed;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -29,7 +30,7 @@ class RegisterForEvent
      */
     public function handle(Event $event, User $attendee): array
     {
-        return DB::transaction(function () use ($event, $attendee): array {
+        $result = DB::transaction(function () use ($event, $attendee): array {
             $event = Event::query()
                 ->whereKey($event->getKey())
                 ->lockForUpdate()
@@ -80,6 +81,12 @@ class RegisterForEvent
                 'token' => $issuedTicket['token'],
             ];
         });
+
+        $attendee->notify(
+            (new RegistrationConfirmed($result['registration'], $result['ticket']))->afterCommit(),
+        );
+
+        return $result;
     }
 
     /**
