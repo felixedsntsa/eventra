@@ -2,9 +2,9 @@
 
 Context untuk session OpenCode baru. Dokumen ini merangkum **apa yang sudah ada di repo**, bukan rencana. Baca ini dulu sebelum membuka file lain.
 
-- Status terakhir: Epic **E0–E3 selesai**, **E4.1–E4.5 selesai**, **E5.1 organizer dashboard metrics**, dan **E5.2 participant list and search**; suite **265 test / 1438 assertion lulus**.
-- Branch aktif: **`feature/participant-list`** (E5.2). Commit terakhir di `main`: `01dc308 Merge pull request #3 from felixedsntsa/feature/organizer-dashboard`; PR E5.1 sudah di-merge.
-- Langkah berikutnya: **E5.3 authorized CSV export**, lalu E5.4–E5.5.
+- Status terakhir: Epic **E0–E3 selesai**, **E4.1–E4.5 selesai**, **E5.1 organizer dashboard metrics**, **E5.2 participant list and search**, dan **E5.3 authorized CSV export**; suite **272 test / 1481 assertion lulus**.
+- Slice E5.3 dikerjakan di branch **`feature/participant-csv-export`** lalu di-merge ke `main`; basis `main` sebelumnya: `a19a442` (PR E5.2).
+- Langkah berikutnya: **E5.4 confirmation notifications**, lalu E5.5 analytics page.
 - Dokumen produk tetap sumber kebenaran: `docs/PRD.md`, `docs/domain-rules.md`, `docs/database.md`, `docs/security.md`, `docs/testing.md`, `docs/architecture.md`, `docs/adr/*`.
 
 > Peringatan: `AGENTS.md` bagian "Baseline and framework quirks" sudah **stale** (menyebut SQLite, baseline merah, "No CI", "JS/JSX"). Kondisi nyata: PostgreSQL, baseline hijau, CI ada, frontend TypeScript. Jangan percaya klaim lama itu.
@@ -156,6 +156,7 @@ Organizer:
 - `GET /organizer/profile/{organizerProfile}/edit`, `PUT /organizer/profile/{organizerProfile}` → `organizer.profile.*`
 - `GET /organizer/events`, `GET /organizer/events/create`, `POST /organizer/events`, `GET /organizer/events/{event}/edit`, `PUT /organizer/events/{event}`, `POST .../publish`, `POST .../cancel`
 - `GET /organizer/events/{event}/participants` → `organizer.events.participants.index` (`?q=`; owner/platform admin via `EventPolicy::viewParticipants`)
+- `GET /organizer/events/{event}/participants/export` → `organizer.events.participants.export` (`?q=`; CSV download, otorisasi dan scoping sama)
 - `GET|POST /organizer/events/{event}/staff` → `organizer.events.staff.index|store`
 - `DELETE /organizer/events/{event}/staff/{eventStaff}` → `organizer.events.staff.destroy`
 - `GET|POST /organizer/events/{event}/check-in` → `organizer.events.check-in.index|store` (POST di-throttle `60,1`)
@@ -201,13 +202,14 @@ Konvensi halaman: folder `resources/js/pages` **lowercase**; nama prop Inertia h
 - Input check-in menerima token QR `v1.*` (method `qr`) atau `public_reference` 10 karakter yang di-uppercase (method `manual`). Otorisasi `/organizer/events/{event}/check-in` lewat `EventPolicy::checkIn`; staff hanya bisa event yang di-assign, dan halaman editor tetap hanya untuk organizer/admin.
 - Payload hasil check-in tidak pernah memuat `online_url`, token mentah, atau detail tiket event lain.
 - Participant list per event: hanya organizer pemilik atau platform admin (`EventPolicy::viewParticipants`); staff check-in, organizer lain, user tanpa profil, guest, dan akun belum terverifikasi ditolak. Mencakup registrasi `confirmed` dan `cancelled`. Pencarian case-insensitive pada nama/email attendee dengan wildcard `%`/`_` di-escape dan `q` maks 100 karakter. Payload hanya memuat field aman (nama, email, status/waktu registrasi dalam timezone event, `public_reference` tiket, status tiket, waktu check-in) tanpa token QR, hash token, atau `online_url`.
+- CSV participant export memakai `EventPolicy::viewParticipants`, query event yang sama, dan filter `q` yang sama; output streamed `text/csv; charset=UTF-8` dengan header aman, field tanpa token/hash QR atau `online_url`, timestamp timezone event, serta sel yang diawali `=`, `+`, `-`, `@`, tab, atau CR dinetralkan dengan apostrof di depan.
 
 ## 8. Keterbatasan & pekerjaan tersisa
 
-- **E4.1–E4.5, E5.1, dan E5.2 sudah ada** (check-in lengkap dengan audit, test outcome/otorisasi; dashboard organizer dengan metrics nyata; participant list/search per event dengan akses owner/admin). **E5.3–E5.5 belum ada**: CSV export, notifikasi, analytics page.
-- Rate limiting baru ada di `POST /organizer/events/{event}/check-in` (`throttle:60,1`); registrasi, login, halaman tiket, dan participant list belum di-throttle.
+- **E4.1–E4.5, E5.1, E5.2, dan E5.3 sudah ada** (check-in lengkap dengan audit, test outcome/otorisasi; dashboard organizer dengan metrics nyata; participant list/search per event dengan akses owner/admin; CSV export terotorisasi dengan data minimal). **E5.4–E5.5 belum ada**: notifikasi konfirmasi dan analytics page.
+- Rate limiting baru ada di `POST /organizer/events/{event}/check-in` (`throttle:60,1`); registrasi, login, halaman tiket, participant list, dan CSV export belum di-throttle.
 - Email tiket & notifikasi belum dikirim (hanya email verifikasi/reset via Fortify).
-- Belum ada CSV export, notifikasi, analytics page, deployment (E5–E6).
+- Belum ada notifikasi konfirmasi, analytics page, atau deployment (E5–E6).
 - Test konkurensi (`tests/Feature/PostgresRegistrationConcurrencyTest.php` + fixture registrasi, `tests/Feature/PostgresCheckInConcurrencyTest.php` + `tests/Fixtures/check_in_ticket.php`) butuh PostgreSQL, `PHP_BINARY`, dan menambah ~5–10 detik per test; memakai `DatabaseTruncation` karena `RefreshDatabase` membungkus transaksi.
 - Tidak ada automated frontend test, ESLint, atau Prettier. Jangan klaim menjalankannya.
 - `tests/TestCase.php` tidak mengaktifkan `RefreshDatabase` global — trait dipilih per test.
@@ -216,8 +218,8 @@ Konvensi halaman: folder `resources/js/pages` **lowercase**; nama prop Inertia h
 
 ## 9. Untuk session berikutnya
 
-1. Baca `docs/backlog.md` untuk slice aktif, lalu `docs/PRD.md` FR-009, `docs/security.md` bagian authorization/input-output, dan `docs/domain-rules.md` sebelum mendesain E5.3.
-2. E5.3–E5.5 (CSV export, confirmation notifications, analytics page) belum ada; re-use `EventPolicy::viewParticipants` dan field peserta aman dari `EventParticipantController`, `AppLayout`, `Paginated<T>`, serta pola controller tipis + Form Request + Policy. Pastikan export berikutnya tetap tanpa secrets/token QR.
+1. Baca `docs/backlog.md` untuk slice aktif, lalu `docs/PRD.md` FR-009/notifikasi terkait, `docs/security.md`, dan `docs/domain-rules.md` sebelum mendesain E5.4.
+2. E5.4–E5.5 (confirmation notifications, analytics page) belum ada; re-use pola controller tipis + Form Request + Policy, `AppLayout`, `Paginated<T>`, dan field peserta aman dari `EventParticipantController` (tanpa secrets/token QR).
 3. Migration baru harus additive/reversible; **jangan edit migration yang sudah dijalankan**.
 4. Perintah penting:
    - `composer run dev` (serve + queue + vite)
