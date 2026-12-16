@@ -9,8 +9,11 @@ use App\Models\Registration;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
+use RuntimeException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class EventParticipantController extends Controller
 {
@@ -24,14 +27,7 @@ class EventParticipantController extends Controller
         $search = trim((string) ($request->validated('q') ?? ''));
         $timezone = $event->timezone ?? config('app.timezone');
 
-        $participants = $event->registrations()
-            ->with([
-                'attendee:id,name,email',
-                'ticket:id,registration_id,public_reference,status,checked_in_at',
-            ])
-            ->when($search !== '', fn (Builder $query): Builder => $this->applySearch($query, $search))
-            ->orderByDesc('registered_at')
-            ->orderByDesc('id')
+        $participants = $this->participantQuery($event, $search)
             ->paginate(15)
             ->withQueryString()
             ->through(fn (Registration $registration): array => $this->participantRow($registration, $timezone));
@@ -49,6 +45,85 @@ class EventParticipantController extends Controller
             ],
             'participants' => $participants,
         ]);
+    }
+
+    /**
+     * Stream the event's participants as a CSV download, respecting the search term.
+     */
+    public function export(SearchParticipantsRequest $request, Event $event): StreamedResponse
+    {
+        Gate::authorize('viewParticipants', $event);
+
+        $search = trim((string) ($request->validated('q') ?? ''));
+        $timezone = $event->timezone ?? config('app.timezone');
+        $filename = (Str::slug($event->title) ?: "event-{$event->id}").'-participants.csv';
+
+        return response()->streamDownload(function () use ($event, $search, $timezone): void {
+            $output = fopen('php://output', 'w');
+
+            if ($output === false) {
+                throw new RuntimeException('Unable to open CSV output stream.');
+            }
+
+            fputcsv(
+                $output,
+                [
+                    'Name',
+                    'Email',
+                    'Registration status',
+                    "Registered at ({$timezone})",
+                    'Ticket reference',
+                    'Ticket status',
+                    "Checked in at ({$timezone})",
+                ],
+                ',',
+                '"',
+                '',
+            );
+
+            $this->participantQuery($event, $search)
+                ->lazy(500)
+                ->each(function (Registration $registration) use ($output, $timezone): void {
+                    $row = $this->participantRow($registration, $timezone);
+
+                    fputcsv(
+                        $output,
+                        [
+                            $this->csvCell($row['name']),
+                            $this->csvCell($row['email']),
+                            $row['registration_status_label'],
+                            $row['registered_at_display'] ?? '',
+                            $this->csvCell($row['ticket_reference']),
+                            $row['ticket_status_label'] ?? '',
+                            $row['checked_in_at_display'] ?? '',
+                        ],
+                        ',',
+                        '"',
+                        '',
+                    );
+                });
+
+            fclose($output);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
+    /**
+     * Build the event-scoped participant query used by the list and export.
+     */
+    private function participantQuery(Event $event, string $search): Builder
+    {
+        return Registration::query()
+            ->where('event_id', $event->id)
+            ->with([
+                'attendee:id,name,email',
+                'ticket:id,registration_id,public_reference,status,checked_in_at',
+            ])
+            ->when($search !== '', fn (Builder $query): Builder => $this->applySearch($query, $search))
+            ->orderByDesc('registered_at')
+            ->orderByDesc('id');
     }
 
     /**
@@ -92,5 +167,15 @@ class EventParticipantController extends Controller
         return $value?->copy()
             ->setTimezone($timezone)
             ->format('M j, Y g:i A');
+    }
+
+    /**
+     * Prevent spreadsheet formula execution in user-controlled CSV cells.
+     */
+    private function csvCell(?string $value): string
+    {
+        $cell = $value ?? '';
+
+        return preg_match('/^[=+\-@\t\r]/', $cell) === 1 ? "'".$cell : $cell;
     }
 }

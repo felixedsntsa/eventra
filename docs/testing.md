@@ -13,7 +13,7 @@
 - Ticket issuance after successful registration.
 - Check-in valid/invalid/revoked/wrong-event/duplicate cases.
 - Admin-only category and moderation actions.
-- CSV export authorization and data minimization if included.
+- CSV export authorization, event scoping, search filtering, data minimization (no QR secrets), and spreadsheet formula neutralization.
 
 ## Database/concurrency tests
 - Run PostgreSQL-backed tests for capacity allocation under concurrent requests.

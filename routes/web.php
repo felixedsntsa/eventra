@@ -46,6 +46,8 @@ Route::middleware(['auth', 'verified'])
 
         Route::get('/events/{event}/participants', [OrganizerEventParticipantController::class, 'index'])
             ->name('events.participants.index');
+        Route::get('/events/{event}/participants/export', [OrganizerEventParticipantController::class, 'export'])
+            ->name('events.participants.export');
 
         Route::get('/events/{event}/staff', [OrganizerEventStaffController::class, 'index'])->name('events.staff.index');
         Route::post('/events/{event}/staff', [OrganizerEventStaffController::class, 'store'])->name('events.staff.store');

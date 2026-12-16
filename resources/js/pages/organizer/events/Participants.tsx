@@ -25,7 +25,7 @@ type ParticipantsProps = {
 const secondaryLinkClassName =
     'inline-flex min-h-11 items-center text-sm font-medium text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
 
-const paginationLinkClassName =
+const secondaryButtonClassName =
     'inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800'
 
 const participantStatusStyles: Record<ParticipantRegistrationStatus, string> = {
@@ -37,6 +37,7 @@ export default function Participants({ event, filters, participants }: Participa
     const { data, setData, get, processing, errors } = useForm({ q: filters.q })
     const hasSearch = filters.q !== ''
     const listUrl = `/organizer/events/${event.id}/participants`
+    const exportUrl = hasSearch ? `${listUrl}/export?q=${encodeURIComponent(filters.q)}` : `${listUrl}/export`
 
     function submit(formEvent: FormEvent<HTMLFormElement>) {
         formEvent.preventDefault()
@@ -93,6 +94,10 @@ export default function Participants({ event, filters, participants }: Participa
                             {processing ? 'Searching…' : 'Search'}
                         </Button>
 
+                        <a href={exportUrl} className={secondaryButtonClassName}>
+                            Export CSV
+                        </a>
+
                         {hasSearch && (
                             <Link href={listUrl} className={secondaryLinkClassName}>
                                 Clear search
@@ -127,7 +132,7 @@ export default function Participants({ event, filters, participants }: Participa
                                     : 'Attendees who register for this event will appear here.'}
                             </p>
                             {hasSearch && (
-                                <Link href={listUrl} className={`${paginationLinkClassName} mt-4`}>
+                                <Link href={listUrl} className={`${secondaryButtonClassName} mt-4`}>
                                     Clear search
                                 </Link>
                             )}
@@ -184,7 +189,7 @@ export default function Participants({ event, filters, participants }: Participa
                                     <Link
                                         href={participants.prev_page_url}
                                         preserveScroll
-                                        className={paginationLinkClassName}
+                                        className={secondaryButtonClassName}
                                     >
                                         Previous
                                     </Link>
@@ -193,7 +198,7 @@ export default function Participants({ event, filters, participants }: Participa
                                     <Link
                                         href={participants.next_page_url}
                                         preserveScroll
-                                        className={paginationLinkClassName}
+                                        className={secondaryButtonClassName}
                                     >
                                         Next
                                     </Link>
