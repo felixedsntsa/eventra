@@ -46,7 +46,7 @@ Work in small vertical slices. Each task must have tests and acceptance evidence
 
 ## EPIC E5 — Organizer operations
 - [x] E5.1 Build organizer dashboard metrics. (`/organizer` aggregates owned-event totals, confirmed registrations, check-ins, and capacity utilization from persisted rows, scoped to the organizer profile; empty state handled; `OrganizerDashboardMetricsTest` covers scoping, cancelled/uncapped events, and zero state)
-- [ ] E5.2 Build participant list and search.
+- [x] E5.2 Build participant list and search. (`GET /organizer/events/{event}/participants` lists registrations scoped to that event for its owner or a platform admin via `EventPolicy::viewParticipants`; case-insensitive name/email search with escaped wildcards, 15-per-page pagination, event-timezone timestamps, and only safe ticket fields (no QR token or hash); `OrganizerParticipantListTest` covers event scoping, search, wildcard escaping, access/IDOR, guest/unverified redirects, validation, and admin access)
 - [ ] E5.3 Add authorized CSV export if retained.
 - [ ] E5.4 Add confirmation notifications.
 - [ ] E5.5 Add event analytics page.

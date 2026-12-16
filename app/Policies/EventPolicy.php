@@ -17,6 +17,14 @@ class EventPolicy
     }
 
     /**
+     * Determine whether the user can view the event's participant list.
+     */
+    public function viewParticipants(User $user, Event $event): bool
+    {
+        return $this->canManage($user, $event);
+    }
+
+    /**
      * Determine whether the user can create events.
      */
     public function create(User $user): bool
