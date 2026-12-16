@@ -45,7 +45,7 @@ Work in small vertical slices. Each task must have tests and acceptance evidence
 - [x] E4.5 Add duplicate/invalid/wrong-event/unauthorized tests. (`CheckInOutcomeTest` covers revoked/cancelled/tampered/foreign manual reference, duplicate scans by another staff member keeping the first actor/timestamp, and request tampering with status/method/actor; `CheckInAuthorizationTest` covers cross-event staff, organizer IDOR, unassigned users, staff management boundaries, and admin check-in)
 
 ## EPIC E5 — Organizer operations
-- [ ] E5.1 Build organizer dashboard metrics.
+- [x] E5.1 Build organizer dashboard metrics. (`/organizer` aggregates owned-event totals, confirmed registrations, check-ins, and capacity utilization from persisted rows, scoped to the organizer profile; empty state handled; `OrganizerDashboardMetricsTest` covers scoping, cancelled/uncapped events, and zero state)
 - [ ] E5.2 Build participant list and search.
 - [ ] E5.3 Add authorized CSV export if retained.
 - [ ] E5.4 Add confirmation notifications.

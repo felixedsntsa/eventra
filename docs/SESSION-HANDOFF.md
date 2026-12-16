@@ -2,9 +2,9 @@
 
 Context untuk session OpenCode baru. Dokumen ini merangkum **apa yang sudah ada di repo**, bukan rencana. Baca ini dulu sebelum membuka file lain.
 
-- Status terakhir: Epic **E0–E3 selesai** plus **E4.1–E4.5** (staff assignments, ticket verification, atomic check-in + audit, check-in console + manual fallback, outcome/authorization test sweep); suite **255 test / 1253 assertion lulus**.
-- Branch aktif: **`feature/check-in-tests`** (E4.5). Commit terakhir di `main`: `f845597 chore: stop tracking local opencode config`; PR E4.4 sudah di-merge di `a6df663`.
-- Langkah berikutnya: **E5.1 organizer dashboard metrics**, lalu E5.2–E5.5.
+- Status terakhir: Epic **E0–E3 selesai**, **E4.1–E4.5 selesai**, dan **E5.1 organizer dashboard metrics**; suite **258 test / 1312 assertion lulus**.
+- Branch aktif: **`feature/organizer-dashboard`** (E5.1). Commit terakhir di `main`: `9ef40b6 docs: require co-author trailer for agent commits`; PR E4.5 di-merge di `58219f3`.
+- Langkah berikutnya: **E5.2 participant list and search**, lalu E5.3–E5.5.
 - Dokumen produk tetap sumber kebenaran: `docs/PRD.md`, `docs/domain-rules.md`, `docs/database.md`, `docs/security.md`, `docs/testing.md`, `docs/architecture.md`, `docs/adr/*`.
 
 > Peringatan: `AGENTS.md` bagian "Baseline and framework quirks" sudah **stale** (menyebut SQLite, baseline merah, "No CI", "JS/JSX"). Kondisi nyata: PostgreSQL, baseline hijau, CI ada, frontend TypeScript. Jangan percaya klaim lama itu.
@@ -40,6 +40,7 @@ Arsitektur: modular monolith, Inertia sebagai transport (tanpa REST API terpisah
 - **E4.3 Atomic check-in** — `CheckInTicket` melakukan lock baris tiket, transisi `valid → checked_in`, dan menulis audit `check_ins` (aktor, event, timestamp, method `qr|manual`) dalam satu transaksi. Test konkurensi PostgreSQL membuktikan hanya satu scan yang menang.
 - **E4.4 Check-in console** — `GET|POST /organizer/events/{event}/check-in` merender halaman scanner + input referensi manual. Otorisasi `EventPolicy::checkIn` (organizer pemilik, platform admin, staff yang di-assign). Hasil check-in dikirim sebagai flash `check_in_result`; tiket event lain (`wrong_event`) tidak membocorkan referensi/nama attendee.
 - **E4.5 Outcome & authorization tests** — `CheckInOutcomeTest` (revoked, cancelled, token dimodifikasi, referensi event lain, duplikat oleh staff berbeda tetap memakai aktor/timestamp pertama, field status/method/actor tidak bisa di-override dari request) dan `CheckInAuthorizationTest` (staff event lain, organizer lain, user tanpa assignment, staff tidak boleh kelola staff, admin bisa check-in).
+- **E5.1 Organizer dashboard metrics** — `/organizer` menampilkan total event/published, registrasi confirmed, total check-in, dan kapasitas terpakai. Semua angka dihitung dari data tersimpan dan di-scope ke event milik profil organizer (bukan event organizer lain). Utilisasi = registrasi confirmed pada event non-cancelled yang punya `capacity` dibagi total `capacity` event tersebut; `null` jika belum ada kapasitas. Empty state tampil saat belum punya event.
 
 ## 3. Lokasi file penting
 
@@ -201,10 +202,10 @@ Konvensi halaman: folder `resources/js/pages` **lowercase**; nama prop Inertia h
 
 ## 8. Keterbatasan & pekerjaan tersisa
 
-- **E4.1–E4.5 sudah ada** (`event_staff`, policy, halaman organizer, verification action, atomic `CheckInTicket` + audit `check_ins`, console scanner + manual fallback, outcome/authorization test sweep). Epic E4 selesai.
+- **E4.1–E4.5 dan E5.1 sudah ada** (check-in lengkap dengan audit, test outcome/otorisasi; dashboard organizer menyajikan metrics nyata). **E5.2–E5.5 belum ada**: participant list/search, CSV export, notifikasi, analytics page.
 - Rate limiting baru ada di `POST /organizer/events/{event}/check-in` (`throttle:60,1`); registrasi, login, dan halaman tiket belum di-throttle.
 - Email tiket & notifikasi belum dikirim (hanya email verifikasi/reset via Fortify).
-- Belum ada analytics organizer, participant list, export, deployment (E5–E6).
+- Belum ada participant list, export, deployment (E5–E6).
 - Test konkurensi (`tests/Feature/PostgresRegistrationConcurrencyTest.php` + fixture registrasi, `tests/Feature/PostgresCheckInConcurrencyTest.php` + `tests/Fixtures/check_in_ticket.php`) butuh PostgreSQL, `PHP_BINARY`, dan menambah ~5–10 detik per test; memakai `DatabaseTruncation` karena `RefreshDatabase` membungkus transaksi.
 - Tidak ada automated frontend test, ESLint, atau Prettier. Jangan klaim menjalankannya.
 - `tests/TestCase.php` tidak mengaktifkan `RefreshDatabase` global — trait dipilih per test.
@@ -213,8 +214,8 @@ Konvensi halaman: folder `resources/js/pages` **lowercase**; nama prop Inertia h
 
 ## 9. Untuk session berikutnya
 
-1. Baca `docs/backlog.md` untuk slice aktif, lalu `docs/domain-rules.md` bagian Organizer/Registration sebelum mendesain E5.1.
-2. E5.1–E5.5 (organizer dashboard metrics, participant list/search, CSV export, notifications, analytics) belum ada; re-use `AppLayout`, `EventStatusBadge`, dan pola controller tipis + Form Request + Policy. Dashboard saat ini hanya placeholder.
+1. Baca `docs/backlog.md` untuk slice aktif, lalu `docs/domain-rules.md` bagian Organizer/Registration sebelum mendesain E5.2.
+2. E5.2–E5.5 (participant list/search, CSV export, notifications, analytics page) belum ada; re-use `AppLayout`, `EventStatusBadge`, `Paginated<T>`, dan pola controller tipis + Form Request + Policy. Dashboard sudah memakai metrics nyata; halaman analytics per event belum ada.
 3. Migration baru harus additive/reversible; **jangan edit migration yang sudah dijalankan**.
 4. Perintah penting:
    - `composer run dev` (serve + queue + vite)
