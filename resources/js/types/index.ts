@@ -125,6 +125,21 @@ export type RegistrationStatus = 'open' | 'not_open' | 'closed' | 'cancelled'
 
 export type TicketStatus = 'valid' | 'checked_in' | 'revoked'
 
+export type ParticipantRegistrationStatus = 'confirmed' | 'cancelled'
+
+export type EventParticipant = {
+    id: number
+    name: string
+    email: string
+    registration_status: ParticipantRegistrationStatus
+    registration_status_label: string
+    registered_at_display: string | null
+    ticket_reference: string | null
+    ticket_status: TicketStatus | null
+    ticket_status_label: string | null
+    checked_in_at_display: string | null
+}
+
 export type TicketFilter = 'upcoming' | 'past'
 
 export type AttendeeTicketSummary = {

@@ -4,6 +4,7 @@
 - Authentication and protected routes.
 - Public discovery excludes draft/cancelled events.
 - Organizer can CRUD own event; cannot access another organizer's event.
+- Organizer participant list is scoped to the event, searchable by attendee name/email, and excludes QR token secrets; staff cannot access it.
 - Staff can access assigned check-in; cannot access unassigned event.
 - Attendee can view own ticket; cannot view another user's ticket.
 - Event publish validation and lifecycle transitions.
