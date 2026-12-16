@@ -191,3 +191,15 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 - Run focused tests after each change, the full suite before finishing, Pint on changed PHP, and `npm run build` for frontend changes. Inspect `git diff` for unrelated edits.
 - Report exact commands and observed pass/fail results; never claim unexecuted checks.
 - `orchestrator/` defines the external task contract and quality gates. Match its output shape: summary, files changed, decisions, commands + outcomes, risks, doc/backlog updates, blockers.
+
+## Git Commit Attribution
+
+When creating Git commits, always include the following co-author trailer:
+
+`Co-authored-by: OpenCode <opencode-agent[bot]@users.noreply.github.com>`
+
+Rules:
+- Keep the current Git user as the primary author.
+- Add OpenCode as a co-author.
+- Do not change the Git user.name or user.email configuration.
+- Do not add the trailer to commits that are not created with OpenCode.
