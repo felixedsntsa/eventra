@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Attendee\TicketController as AttendeeTicketController;
 use App\Http\Controllers\Organizer\DashboardController as OrganizerDashboardController;
+use App\Http\Controllers\Organizer\EventAnalyticsController as OrganizerEventAnalyticsController;
 use App\Http\Controllers\Organizer\EventCheckInController as OrganizerEventCheckInController;
 use App\Http\Controllers\Organizer\EventController as OrganizerEventController;
 use App\Http\Controllers\Organizer\EventParticipantController as OrganizerEventParticipantController;
@@ -43,6 +44,9 @@ Route::middleware(['auth', 'verified'])
         Route::put('/events/{event}', [OrganizerEventController::class, 'update'])->name('events.update');
         Route::post('/events/{event}/publish', [OrganizerEventController::class, 'publish'])->name('events.publish');
         Route::post('/events/{event}/cancel', [OrganizerEventController::class, 'cancel'])->name('events.cancel');
+
+        Route::get('/events/{event}/analytics', OrganizerEventAnalyticsController::class)
+            ->name('events.analytics');
 
         Route::get('/events/{event}/participants', [OrganizerEventParticipantController::class, 'index'])
             ->name('events.participants.index');

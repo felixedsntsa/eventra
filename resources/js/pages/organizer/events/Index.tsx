@@ -74,6 +74,12 @@ export default function Index({ events }: IndexProps) {
                                                 Edit
                                             </Link>
                                             <Link
+                                                href={`/organizer/events/${event.id}/analytics`}
+                                                className={secondaryButtonClassName}
+                                            >
+                                                Analytics
+                                            </Link>
+                                            <Link
                                                 href={`/organizer/events/${event.id}/participants`}
                                                 className={secondaryButtonClassName}
                                             >
