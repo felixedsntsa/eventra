@@ -14,6 +14,7 @@
 - Ticket issuance after successful registration.
 - Check-in valid/invalid/revoked/wrong-event/duplicate cases.
 - Admin-only category and moderation actions.
+- Platform admin category management lists categories with event counts and recent audit activity, creates/updates with validated unique slugs, preserves event links through deactivation, and writes `activity_logs` entries; non-admin users, guests, and unverified admins are denied.
 - Registration success queues a confirmation notification with event-timezone details and a ticket link, without QR secrets or the online join URL; rejected registration sends none.
 - CSV export authorization, event scoping, search filtering, data minimization (no QR secrets), and spreadsheet formula neutralization.
 

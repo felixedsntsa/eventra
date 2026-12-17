@@ -52,7 +52,7 @@ Work in small vertical slices. Each task must have tests and acceptance evidence
 - [x] E5.5 Add event analytics page. (`GET /organizer/events/{event}/analytics` renders per-event persisted analytics for the event owner or platform admin via `EventPolicy::viewAnalytics`: confirmed/cancelled registrations, capacity utilization, ticket status counts, check-in total and rate, event-timezone schedule, empty state, and links to participants/check-in/settings, without QR token/hash or `online_url`; `EventAnalyticsTest` covers event scoping, metrics, empty state, access/IDOR, admin, and guest/unverified redirects)
 
 ## EPIC E6 — Admin and release
-- [ ] E6.1 Build category administration.
+- [x] E6.1 Build category administration. (`/admin/categories` lists categories with event counts and recent activity for platform admins; create/edit forms validate name, optional slug, description, and active flag, generate unique slugs when omitted, and deactivate instead of deleting so existing events keep their category. Category create/update run in transactions and write `activity_logs` entries (`category.created`/`category.updated`) with actor and safe before/after metadata; active categories remain the source for public filters and organizer event forms. `AdminCategoryManagementTest` covers listing, slug generation/uniqueness, validation, update/audit, event link preservation, deactivation filtering, platform-only access, guest/unverified redirects, and unknown category 404s)
 - [ ] E6.2 Build event/user moderation.
 - [ ] E6.3 Complete responsive/accessibility review.
 - [ ] E6.4 Complete security review.
