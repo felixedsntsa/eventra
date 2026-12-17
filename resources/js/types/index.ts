@@ -127,6 +127,24 @@ export type TicketStatus = 'valid' | 'checked_in' | 'revoked'
 
 export type ParticipantRegistrationStatus = 'confirmed' | 'cancelled'
 
+export type AdminCategory = {
+    id: number
+    name: string
+    slug: string
+    description: string | null
+    is_active: boolean
+    events_count: number
+}
+
+export type AdminActivityEntry = {
+    id: number
+    actor_name: string
+    action: string
+    action_label: string
+    subject_label: string
+    created_at_display: string | null
+}
+
 export type EventAnalytics = {
     event: {
         id: number
