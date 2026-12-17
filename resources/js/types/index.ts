@@ -127,6 +127,38 @@ export type TicketStatus = 'valid' | 'checked_in' | 'revoked'
 
 export type ParticipantRegistrationStatus = 'confirmed' | 'cancelled'
 
+export type EventAnalytics = {
+    event: {
+        id: number
+        title: string
+        status: EventStatus
+        status_label: string
+        starts_at_display: string | null
+        timezone: string | null
+        venue: string | null
+    }
+    registrations: {
+        total: number
+        confirmed: number
+        cancelled: number
+    }
+    capacity: {
+        total: number | null
+        used: number
+        utilization_percent: number | null
+    }
+    tickets: {
+        total: number
+        valid: number
+        checked_in: number
+        revoked: number
+    }
+    check_ins: {
+        total: number
+        rate_percent: number | null
+    }
+}
+
 export type EventParticipant = {
     id: number
     name: string

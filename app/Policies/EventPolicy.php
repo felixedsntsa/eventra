@@ -25,6 +25,14 @@ class EventPolicy
     }
 
     /**
+     * Determine whether the user can view the event's analytics.
+     */
+    public function viewAnalytics(User $user, Event $event): bool
+    {
+        return $this->canManage($user, $event);
+    }
+
+    /**
      * Determine whether the user can create events.
      */
     public function create(User $user): bool
