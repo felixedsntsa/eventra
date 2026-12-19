@@ -74,6 +74,7 @@ export default function Index({ events, filters, categories }: IndexProps) {
                                     value={data.q}
                                     onChange={(inputEvent) => setData('q', inputEvent.target.value)}
                                     placeholder="Try “hackathon” or “Jakarta”"
+                                    aria-describedby="q-hint"
                                 />
                             </FormField>
                         </div>

@@ -5,7 +5,8 @@ import Button from '../../components/ui/Button'
 import FormField from '../../components/ui/FormField'
 import Input from '../../components/ui/Input'
 import AuthLayout from '../../layouts/AuthLayout'
-import { inlineLinkClassName } from '../../lib/styles'
+import { isFinePointer } from '../../lib/focus'
+import { inlineLinkClassName, textLinkClassName } from '../../lib/styles'
 
 type LoginProps = {
     canResetPassword: boolean
@@ -46,7 +47,7 @@ export default function Login({ canResetPassword, status }: LoginProps) {
                         autoComplete="email"
                         spellCheck={false}
                         required
-                        autoFocus
+                        autoFocus={isFinePointer()}
                         value={data.email}
                         onChange={(event) => setData('email', event.target.value)}
                         invalid={Boolean(errors.email)}
@@ -69,19 +70,19 @@ export default function Login({ canResetPassword, status }: LoginProps) {
                 </FormField>
 
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <label className="flex items-center gap-2 text-sm text-muted">
+                    <label className="flex min-h-11 items-center gap-2 text-sm text-muted">
                         <input
                             type="checkbox"
                             name="remember"
                             checked={data.remember}
                             onChange={(event) => setData('remember', event.target.checked)}
-                            className="h-4 w-4 rounded border-line-strong accent-brand-solid focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                            className="h-4 w-4 rounded border-control-line accent-brand-solid focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                         />
                         Remember me
                     </label>
 
                     {canResetPassword && (
-                        <Link href="/forgot-password" className={inlineLinkClassName}>
+                        <Link href="/forgot-password" className={textLinkClassName}>
                             Forgot password?
                         </Link>
                     )}

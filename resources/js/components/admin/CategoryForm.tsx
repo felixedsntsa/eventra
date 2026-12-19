@@ -1,3 +1,4 @@
+import { isFinePointer } from '../../lib/focus'
 import { useForm } from '@inertiajs/react'
 import type { FormEvent } from 'react'
 import Button from '../ui/Button'
@@ -52,7 +53,7 @@ export default function CategoryForm({ category, submitLabel = 'Save category' }
                         id="name"
                         name="name"
                         required
-                        autoFocus
+                        autoFocus={isFinePointer()}
                         value={data.name}
                         onChange={(inputEvent) => setData('name', inputEvent.target.value)}
                         invalid={Boolean(errors.name)}
@@ -109,7 +110,7 @@ export default function CategoryForm({ category, submitLabel = 'Save category' }
                         type="checkbox"
                         checked={data.is_active}
                         onChange={(inputEvent) => setData('is_active', inputEvent.target.checked)}
-                        className="mt-0.5 h-4 w-4 shrink-0 rounded border-line-strong accent-brand-solid focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                        className="mt-0.5 h-4 w-4 shrink-0 rounded border-control-line accent-brand-solid focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                     />
                     <span className="min-w-0">
                         <span className="block text-sm font-medium text-ink-soft">Active</span>

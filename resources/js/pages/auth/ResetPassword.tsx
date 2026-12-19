@@ -4,7 +4,8 @@ import Button from '../../components/ui/Button'
 import FormField from '../../components/ui/FormField'
 import Input from '../../components/ui/Input'
 import AuthLayout from '../../layouts/AuthLayout'
-import { inlineLinkClassName } from '../../lib/styles'
+import { isFinePointer } from '../../lib/focus'
+import { textLinkClassName } from '../../lib/styles'
 
 type ResetPasswordProps = {
     token: string
@@ -56,7 +57,7 @@ export default function ResetPassword({ token, email }: ResetPasswordProps) {
                         name="password"
                         autoComplete="new-password"
                         required
-                        autoFocus
+                        autoFocus={isFinePointer()}
                         value={data.password}
                         onChange={(event) => setData('password', event.target.value)}
                         invalid={Boolean(errors.password)}
@@ -88,7 +89,7 @@ export default function ResetPassword({ token, email }: ResetPasswordProps) {
             </form>
 
             <p className="mt-6 text-center text-sm text-muted">
-                <Link href="/login" className={inlineLinkClassName}>
+                <Link href="/login" className={textLinkClassName}>
                     Back to sign in
                 </Link>
             </p>

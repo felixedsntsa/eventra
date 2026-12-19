@@ -1,6 +1,6 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react'
-import { useState } from 'react'
-import type { FormEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { FormEvent, KeyboardEvent } from 'react'
 import AdminNav from '../../../components/admin/AdminNav'
 import Badge from '../../../components/ui/Badge'
 import Button from '../../../components/ui/Button'
@@ -64,6 +64,9 @@ function ReinstateButton({ user }: { user: AdminUserSummary }) {
 
 export default function Index({ users, filters, activity, timezone }: IndexProps) {
     const [suspendTargetId, setSuspendTargetId] = useState<number | null>(null)
+    const suspendReasonRef = useRef<HTMLTextAreaElement>(null)
+    const suspendTriggerRef = useRef<HTMLButtonElement>(null)
+    const restoreSuspendFocusRef = useRef(false)
 
     const filterForm = useForm<FilterValues>({
         q: filters.q,
@@ -76,21 +79,43 @@ export default function Index({ users, filters, activity, timezone }: IndexProps
 
     const hasFilters = filters.q !== '' || filters.status !== null
 
+    useEffect(() => {
+        if (suspendTargetId !== null) {
+            suspendReasonRef.current?.focus()
+            return
+        }
+
+        if (restoreSuspendFocusRef.current) {
+            restoreSuspendFocusRef.current = false
+            suspendTriggerRef.current?.focus()
+        }
+    }, [suspendTargetId])
+
     function submitFilters(formEvent: FormEvent<HTMLFormElement>) {
         formEvent.preventDefault()
         filterForm.get('/admin/users', { preserveState: true, preserveScroll: true })
     }
 
-    function openSuspendForm(userId: number) {
+    function openSuspendForm(userId: number, trigger: HTMLButtonElement) {
+        suspendTriggerRef.current = trigger
+        restoreSuspendFocusRef.current = false
         suspendForm.reset()
         suspendForm.clearErrors()
         setSuspendTargetId(userId)
     }
 
     function closeSuspendForm() {
+        restoreSuspendFocusRef.current = true
         setSuspendTargetId(null)
         suspendForm.reset()
         suspendForm.clearErrors()
+    }
+
+    function handleSuspendKeyDown(keyEvent: KeyboardEvent<HTMLFormElement>) {
+        if (keyEvent.key === 'Escape' && !suspendForm.processing) {
+            keyEvent.stopPropagation()
+            closeSuspendForm()
+        }
     }
 
     function submitSuspend(formEvent: FormEvent<HTMLFormElement>) {
@@ -103,6 +128,7 @@ export default function Index({ users, filters, activity, timezone }: IndexProps
         suspendForm.post(`/admin/users/${suspendTargetId}/suspend`, {
             preserveScroll: true,
             onSuccess: () => {
+                restoreSuspendFocusRef.current = false
                 setSuspendTargetId(null)
                 suspendForm.reset()
             },
@@ -260,6 +286,8 @@ export default function Index({ users, filters, activity, timezone }: IndexProps
                                             ) : suspendTargetId === user.id ? (
                                                 <form
                                                     onSubmit={submitSuspend}
+                                                    onKeyDown={handleSuspendKeyDown}
+                                                    aria-label={`Suspend ${user.name}`}
                                                     className="space-y-3 rounded-lg border border-danger-line bg-danger-soft p-4"
                                                     noValidate
                                                     autoComplete="off"
@@ -271,6 +299,7 @@ export default function Index({ users, filters, activity, timezone }: IndexProps
                                                         hint="Required. Recorded in the activity log."
                                                     >
                                                         <Textarea
+                                                            ref={suspendReasonRef}
                                                             id={`suspend-reason-${user.id}`}
                                                             name="reason"
                                                             required
@@ -314,9 +343,12 @@ export default function Index({ users, filters, activity, timezone }: IndexProps
                                                 </form>
                                             ) : (
                                                 <Button
+                                                    ref={suspendTriggerRef}
                                                     type="button"
                                                     variant="destructive"
-                                                    onClick={() => openSuspendForm(user.id)}
+                                                    onClick={(clickEvent) =>
+                                                        openSuspendForm(user.id, clickEvent.currentTarget)
+                                                    }
                                                 >
                                                     Suspend account
                                                 </Button>

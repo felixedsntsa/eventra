@@ -1,21 +1,22 @@
-import type { ButtonHTMLAttributes } from 'react'
+import type { ComponentPropsWithRef } from 'react'
 import { cn } from '../../lib/cn'
 import { focusRingClassName } from '../../lib/styles'
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'destructive'
 
 const VARIANTS: Record<ButtonVariant, string> = {
-    primary:
-        'bg-brand-solid text-white shadow-xs hover:bg-brand-solid-hover focus-visible:outline-focus',
+    primary: 'bg-brand-solid text-white shadow-xs hover:bg-brand-solid-hover',
     secondary:
-        'border border-line-strong bg-surface text-ink-soft shadow-xs hover:bg-panel focus-visible:outline-focus',
-    ghost: 'text-muted hover:bg-panel hover:text-ink focus-visible:outline-focus',
+        'border border-control-line bg-surface text-ink-soft shadow-xs hover:bg-panel',
+    ghost: 'text-muted hover:bg-panel hover:text-ink',
     destructive:
-        'border border-danger-line bg-surface text-danger-ink shadow-xs hover:bg-danger-soft focus-visible:outline-focus',
+        'border border-danger-line bg-surface text-danger-ink shadow-xs hover:bg-danger-soft',
 }
 
-const BASE =
-    'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60'
+const BASE = cn(
+    'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60',
+    focusRingClassName,
+)
 
 type ButtonClassNameOptions = {
     variant?: ButtonVariant
@@ -26,7 +27,7 @@ export function buttonClassName({ variant = 'primary', className }: ButtonClassN
     return cn(BASE, VARIANTS[variant], className)
 }
 
-type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
+type ButtonProps = ComponentPropsWithRef<'button'> & {
     variant?: ButtonVariant
 }
 

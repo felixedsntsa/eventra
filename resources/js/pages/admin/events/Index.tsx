@@ -1,6 +1,6 @@
 import { Head, Link, useForm } from '@inertiajs/react'
-import { useState } from 'react'
-import type { FormEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { FormEvent, KeyboardEvent } from 'react'
 import AdminNav from '../../../components/admin/AdminNav'
 import EventStatusBadge from '../../../components/events/EventStatusBadge'
 import Button from '../../../components/ui/Button'
@@ -33,6 +33,9 @@ type FilterValues = {
 
 export default function Index({ events, filters, activity, timezone }: IndexProps) {
     const [cancelTargetId, setCancelTargetId] = useState<number | null>(null)
+    const cancelReasonRef = useRef<HTMLTextAreaElement>(null)
+    const cancelTriggerRef = useRef<HTMLButtonElement>(null)
+    const restoreCancelFocusRef = useRef(false)
 
     const filterForm = useForm<FilterValues>({
         q: filters.q,
@@ -45,21 +48,43 @@ export default function Index({ events, filters, activity, timezone }: IndexProp
 
     const hasFilters = filters.q !== '' || filters.status !== null
 
+    useEffect(() => {
+        if (cancelTargetId !== null) {
+            cancelReasonRef.current?.focus()
+            return
+        }
+
+        if (restoreCancelFocusRef.current) {
+            restoreCancelFocusRef.current = false
+            cancelTriggerRef.current?.focus()
+        }
+    }, [cancelTargetId])
+
     function submitFilters(formEvent: FormEvent<HTMLFormElement>) {
         formEvent.preventDefault()
         filterForm.get('/admin/events', { preserveState: true, preserveScroll: true })
     }
 
-    function openCancelForm(eventId: number) {
+    function openCancelForm(eventId: number, trigger: HTMLButtonElement) {
+        cancelTriggerRef.current = trigger
+        restoreCancelFocusRef.current = false
         cancelForm.reset()
         cancelForm.clearErrors()
         setCancelTargetId(eventId)
     }
 
     function closeCancelForm() {
+        restoreCancelFocusRef.current = true
         setCancelTargetId(null)
         cancelForm.reset()
         cancelForm.clearErrors()
+    }
+
+    function handleCancelKeyDown(keyEvent: KeyboardEvent<HTMLFormElement>) {
+        if (keyEvent.key === 'Escape' && !cancelForm.processing) {
+            keyEvent.stopPropagation()
+            closeCancelForm()
+        }
     }
 
     function submitCancel(formEvent: FormEvent<HTMLFormElement>) {
@@ -72,6 +97,7 @@ export default function Index({ events, filters, activity, timezone }: IndexProp
         cancelForm.post(`/admin/events/${cancelTargetId}/cancel`, {
             preserveScroll: true,
             onSuccess: () => {
+                restoreCancelFocusRef.current = false
                 setCancelTargetId(null)
                 cancelForm.reset()
             },
@@ -218,6 +244,8 @@ export default function Index({ events, filters, activity, timezone }: IndexProp
                                             {cancelTargetId === event.id ? (
                                                 <form
                                                     onSubmit={submitCancel}
+                                                    onKeyDown={handleCancelKeyDown}
+                                                    aria-label={`Cancel ${event.title}`}
                                                     className="space-y-3 rounded-lg border border-danger-line bg-danger-soft p-4"
                                                     noValidate
                                                     autoComplete="off"
@@ -229,6 +257,7 @@ export default function Index({ events, filters, activity, timezone }: IndexProp
                                                         hint="Required. Recorded in the activity log."
                                                     >
                                                         <Textarea
+                                                            ref={cancelReasonRef}
                                                             id={`cancel-reason-${event.id}`}
                                                             name="reason"
                                                             required
@@ -272,9 +301,12 @@ export default function Index({ events, filters, activity, timezone }: IndexProp
                                                 </form>
                                             ) : (
                                                 <Button
+                                                    ref={cancelTriggerRef}
                                                     type="button"
                                                     variant="destructive"
-                                                    onClick={() => openCancelForm(event.id)}
+                                                    onClick={(clickEvent) =>
+                                                        openCancelForm(event.id, clickEvent.currentTarget)
+                                                    }
                                                 >
                                                     Cancel event
                                                 </Button>

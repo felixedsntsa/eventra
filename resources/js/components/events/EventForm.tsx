@@ -6,6 +6,7 @@ import FormField from '../ui/FormField'
 import Input from '../ui/Input'
 import Select from '../ui/Select'
 import Textarea from '../ui/Textarea'
+import { isFinePointer } from '../../lib/focus'
 import { textLinkClassName } from '../../lib/styles'
 import type { CategoryOption, EventFormData, EventType } from '../../types'
 
@@ -134,7 +135,7 @@ export default function EventForm({ categories, event, submitLabel = 'Save draft
                         id="title"
                         name="title"
                         required
-                        autoFocus
+                        autoFocus={isFinePointer()}
                         value={data.title}
                         onChange={(inputEvent) => setData('title', inputEvent.target.value)}
                         invalid={Boolean(errors.title)}

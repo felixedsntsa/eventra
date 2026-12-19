@@ -8,6 +8,7 @@ import Card, { cardClassName } from '../../../components/ui/Card'
 import FormField from '../../../components/ui/FormField'
 import Input from '../../../components/ui/Input'
 import AppLayout from '../../../layouts/AppLayout'
+import { isFinePointer } from '../../../lib/focus'
 import type { CheckInOutcome, CheckInResult, EventCheckInSummary } from '../../../types'
 
 type CheckInProps = {
@@ -118,7 +119,7 @@ export default function CheckIn({ event, checkInResult }: CheckInProps) {
                             value={data.code}
                             onChange={(changeEvent) => setData('code', changeEvent.target.value)}
                             invalid={Boolean(errors.code)}
-                            autoFocus
+                            autoFocus={isFinePointer()}
                             autoComplete="off"
                             spellCheck={false}
                             enterKeyHint="go"

@@ -4,6 +4,7 @@ import Button from '../../components/ui/Button'
 import FormField from '../../components/ui/FormField'
 import Input from '../../components/ui/Input'
 import AuthLayout from '../../layouts/AuthLayout'
+import { isFinePointer } from '../../lib/focus'
 import { inlineLinkClassName } from '../../lib/styles'
 
 export default function Register() {
@@ -36,7 +37,7 @@ export default function Register() {
                         name="name"
                         autoComplete="name"
                         required
-                        autoFocus
+                        autoFocus={isFinePointer()}
                         value={data.name}
                         onChange={(event) => setData('name', event.target.value)}
                         invalid={Boolean(errors.name)}

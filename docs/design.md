@@ -100,7 +100,8 @@ Use CSS variables/theme tokens and the project's component system rather than sc
 - Radius: 8px (`rounded-lg`) for controls, 12px (`rounded-xl`) for cards, larger radius for hero/auth panels.
 - Spacing: consistent 4px base scale; interactive controls use a 44px minimum height (`min-h-11`).
 - Typography: Instrument Sans with readable body copy and tight tracking for display headings.
-- Focus: `--focus` drives visible `focus-visible` outlines and input focus rings.
+- Focus: `--focus` drives visible `focus-visible` outlines and input focus rings. Shared buttons/links use the same 2px offset outline from `focusRingClassName`.
+- Controls: field, secondary-button, and checkbox boundaries use `--control-line` (at least 3:1 against surfaces in both themes); `--subtle` is reserved for secondary copy that still meets AA contrast. Mobile form controls use 16px text to avoid iOS focus zoom.
 - `color-scheme` and light/dark `theme-color` metadata are declared in `resources/views/app.blade.php`.
 
 Maintain WCAG AA contrast for text and controls in both color schemes.
@@ -120,7 +121,7 @@ Implemented shared primitives live in `resources/js/components/ui`:
 - `Alert` with `success`, `error`, and `info` tones and live-region roles.
 - `Badge` with `neutral`, `primary`, `success`, `info`, `warning`, and `danger` tones; status labels always include text.
 - `Card` (`cardClassName`), `StatCard`, `EmptyState`, and `Pagination`.
-- Shared link/focus/page-intro helpers live in `resources/js/lib/styles.ts`.
+- Shared link/focus/page-intro helpers live in `resources/js/lib/styles.ts`; `resources/js/lib/focus.ts` provides `isFinePointer()` so page-load `autoFocus` is desktop-only.
 
 Domain components:
 - `PublicEventCard`, `EventStatusBadge`, `EventContextNav`, `EventForm`, `EventLifecycleActions`.
@@ -130,11 +131,12 @@ Planned/unbuilt components from the original proposal (not yet needed by impleme
 
 ## 7. Interaction and accessibility
 - All controls work with keyboard.
-- Public, app, and auth shells provide a skip-to-content link and a single main landmark.
+- Public, app, and auth shells provide a skip-to-content link and a single main landmark. `#main-content` is programmatically focusable (`tabIndex={-1}`), `html` sets `scroll-padding-top` for the sticky header, and the app header is sticky only at `lg` and above so it does not cover content on narrow screens.
 - Inputs have persistent labels; placeholders are not labels; hints and errors are wired through `aria-describedby`.
 - Focus states are visible via `focus-visible` outlines or input focus rings using the `--focus` token.
 - The theme toggle is available in public, app, and auth headers; it is a labeled, keyboard-operable icon button with `aria-pressed` and a dynamic action tooltip.
-- Dialog focus is managed and returned on close.
+- Dialog focus is managed and returned on close. Simple destructive confirmations use the native `window.confirm` dialog; inline admin reason forms focus the textarea on open, close on Escape, and return focus to the triggering button when cancelled. The page-load `autoFocus` attribute is limited to fine-pointer devices.
+- Standalone links (for example `Forgot password?` and `Back to sign in`) use 44px minimum targets; links embedded in sentences remain inline.
 - QR scanner has manual fallback.
 - Avoid color-only statuses; badges pair tone with text.
 - Images have meaningful alt text; decorative images use empty alt.
@@ -148,6 +150,14 @@ Planned/unbuilt components from the original proposal (not yet needed by impleme
 - Check-in: mobile-first full-screen operational layout.
 - Forms: single column on mobile; grouped two-column layout only when it improves comprehension.
 - Test at 360px, 768px, 1024px, and 1440px widths.
+
+### Accessibility review checklist
+- Toggle light and dark themes and confirm focus outlines, control borders, and text remain visible.
+- Tab through each shell; the skip link must move focus to `#main-content` without landing under the header.
+- Submit forms with validation errors and confirm labels, hints, and `aria-describedby` wiring.
+- Open and cancel inline admin forms with keyboard only (Escape returns focus to the trigger).
+- Check 360px layouts for overflow, especially long titles, emails, refs, and QR images.
+- Automated browser/screen-reader tooling is not currently installed; record any manual browser checks separately rather than assuming them.
 
 ## 9. Content guidelines
 Use concise, action-oriented language. Dates must include timezone context where ambiguity is possible. Use Indonesian as the initial product language unless localization becomes an approved requirement. Avoid fake urgency or misleading availability claims.
