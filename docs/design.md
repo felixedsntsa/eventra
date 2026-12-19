@@ -88,17 +88,22 @@ Route names and exact URL structure may be adjusted to repository conventions, b
 - Display minimal attendee information needed for entry.
 - Provide accessible manual operation if camera permission is denied.
 
-## 5. Design tokens (initial proposal)
-Use CSS variables/theme tokens and the project's component system rather than scattered hard-coded values.
-- Primary: deep indigo/blue.
-- Accent: warm amber for event highlights.
-- Neutral surfaces: white/light gray with dark text.
-- Success: green; warning: amber; danger: red; informational: blue.
-- Radius: 8–12px for controls/cards; larger radius for hero panels.
-- Spacing: consistent 4px base scale.
-- Typography: readable sans-serif; clear display/body distinction.
+## 5. Design tokens
+Use CSS variables/theme tokens and the project's component system rather than scattered hard-coded values. Tokens and base styles live in `resources/css/app.css`; Tailwind utilities resolve through `@theme inline`.
 
-Exact palette and font selection are a design decision to validate during implementation. Maintain WCAG AA contrast for text and controls.
+- Primary: deep indigo (`--brand`, `--brand-solid`, `--brand-soft`); text links use `--brand` with a darker hover token.
+- Accent: warm amber (`--accent-soft`, `--accent-ink`, `--accent-line`) for event highlights and workflow steps.
+- Neutral surfaces: `--canvas`, `--surface`, `--panel`, `--panel-strong`, `--line`, `--line-strong`, `--ink`, `--ink-soft`, `--muted`, `--subtle`.
+- Semantic tones: `success`, `warning`, `danger`, `info`, and `neutral` each provide soft background, ink, and border tokens.
+- Light mode is the default; dark mode overrides the same tokens under `:root[data-theme='dark']`. Components use semantic utilities such as `bg-surface`, `text-muted`, `border-line`, and `focus:ring-brand-line` instead of hard-coded `slate`/`indigo`/`dark:` pairs.
+- Theme preference is managed by `components/ui/ThemeToggle.tsx` and `lib/theme.ts`. On first visit the inline script in `app.blade.php` follows `prefers-color-scheme`; toggling stores the choice in `localStorage` under `eventra-theme` before paint to avoid a theme flash. `ThemeToggle` updates `color-scheme` and `meta[name="theme-color"]` alongside the `data-theme` attribute.
+- Radius: 8px (`rounded-lg`) for controls, 12px (`rounded-xl`) for cards, larger radius for hero/auth panels.
+- Spacing: consistent 4px base scale; interactive controls use a 44px minimum height (`min-h-11`).
+- Typography: Instrument Sans with readable body copy and tight tracking for display headings.
+- Focus: `--focus` drives visible `focus-visible` outlines and input focus rings.
+- `color-scheme` and light/dark `theme-color` metadata are declared in `resources/views/app.blade.php`.
+
+Maintain WCAG AA contrast for text and controls in both color schemes.
 
 ### Brand assets
 - Source files live in `public/images` and are served from stable absolute paths.
@@ -108,28 +113,34 @@ Exact palette and font selection are a design decision to validate during implem
 - `public/favicon.ico` mirrors the indigo icon as a fallback for clients that ignore the media-aware links.
 
 ## 6. Components
-- `Button` with primary/secondary/ghost/destructive variants.
-- `Input`, `Textarea`, `Select`, `DateTimeField`.
-- `FormField` with label, hint, and error.
-- `Badge` for status.
-- `EventCard`, `EventCover`.
-- `StatCard`, `DataTable`, `EmptyState`, `Skeleton`.
-- `ConfirmDialog`, `Toast`.
-- `TicketCard`, `TicketQr`.
-- `CheckInResult`, `ScannerPanel`.
+Implemented shared primitives live in `resources/js/components/ui`:
+- `Button` with `primary`, `secondary`, `ghost`, and `destructive` variants; `buttonClassName()` is used for styled links.
+- `Input`, `Textarea`, `Select` with shared field tokens and invalid states.
+- `FormField` with label, hint, and error wiring.
+- `Alert` with `success`, `error`, and `info` tones and live-region roles.
+- `Badge` with `neutral`, `primary`, `success`, `info`, `warning`, and `danger` tones; status labels always include text.
+- `Card` (`cardClassName`), `StatCard`, `EmptyState`, and `Pagination`.
+- Shared link/focus/page-intro helpers live in `resources/js/lib/styles.ts`.
 
-Prefer the existing starter kit/shadcn components if present. Do not duplicate components without a clear need.
+Domain components:
+- `PublicEventCard`, `EventStatusBadge`, `EventContextNav`, `EventForm`, `EventLifecycleActions`.
+- `AdminNav`, `CategoryForm`.
+
+Planned/unbuilt components from the original proposal (not yet needed by implemented slices): `DateTimeField`, `EventCover`, `DataTable`, `Skeleton`, `ConfirmDialog`, `Toast`, `TicketCard`, `TicketQr`, `CheckInResult`, `ScannerPanel`. Prefer existing components; do not duplicate without a clear need.
 
 ## 7. Interaction and accessibility
 - All controls work with keyboard.
-- Inputs have persistent labels; placeholders are not labels.
-- Focus states are visible.
+- Public, app, and auth shells provide a skip-to-content link and a single main landmark.
+- Inputs have persistent labels; placeholders are not labels; hints and errors are wired through `aria-describedby`.
+- Focus states are visible via `focus-visible` outlines or input focus rings using the `--focus` token.
+- The theme toggle is available in public, app, and auth headers; it is a labeled, keyboard-operable icon button with `aria-pressed` and a dynamic action tooltip.
 - Dialog focus is managed and returned on close.
 - QR scanner has manual fallback.
-- Avoid color-only statuses.
+- Avoid color-only statuses; badges pair tone with text.
 - Images have meaningful alt text; decorative images use empty alt.
-- Respect reduced-motion preferences.
+- Respect reduced-motion preferences (`prefers-reduced-motion` base rule).
 - Forms prevent accidental double submission and communicate pending state.
+- Loading states use an ellipsis character and buttons disable while processing.
 
 ## 8. Responsive behavior
 - Public discovery: 1 column on narrow mobile, 2 on tablet, 3 on wide desktop where content permits.

@@ -2,9 +2,7 @@ import { Head, Link } from '@inertiajs/react'
 import AdminNav from '../../../components/admin/AdminNav'
 import CategoryForm from '../../../components/admin/CategoryForm'
 import AppLayout from '../../../layouts/AppLayout'
-
-const backLinkClassName =
-    'inline-flex min-h-11 items-center text-sm font-medium text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
+import { textLinkClassName } from '../../../lib/styles'
 
 export default function Create() {
     return (
@@ -15,7 +13,7 @@ export default function Create() {
                 <AdminNav />
 
                 <div>
-                    <Link href="/admin/categories" className={backLinkClassName}>
+                    <Link href="/admin/categories" className={textLinkClassName}>
                         Back to categories
                     </Link>
                 </div>

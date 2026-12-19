@@ -1,6 +1,7 @@
 import { useForm } from '@inertiajs/react'
 import type { FormEvent } from 'react'
 import Button from '../ui/Button'
+import { cardClassName } from '../ui/Card'
 import FormField from '../ui/FormField'
 import Input from '../ui/Input'
 import Textarea from '../ui/Textarea'
@@ -37,13 +38,11 @@ export default function CategoryForm({ category, submitLabel = 'Save category' }
     }
 
     return (
-        <form onSubmit={submit} className="max-w-2xl space-y-6" noValidate>
-            <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+        <form onSubmit={submit} className="max-w-2xl space-y-6" noValidate autoComplete="off">
+            <section className={`${cardClassName} space-y-5`}>
                 <div>
-                    <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                        Category details
-                    </h2>
-                    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                    <h2 className="text-base font-semibold text-ink">Category details</h2>
+                    <p className="mt-1 text-xs leading-relaxed text-subtle">
                         Categories group events in public filters and organizer forms.
                     </p>
                 </div>
@@ -77,7 +76,9 @@ export default function CategoryForm({ category, submitLabel = 'Save category' }
                         value={data.slug}
                         onChange={(inputEvent) => setData('slug', inputEvent.target.value)}
                         invalid={Boolean(errors.slug)}
+                        spellCheck={false}
                         placeholder="e.g. tech-conference"
+                        aria-describedby={errors.slug ? 'slug-error' : 'slug-hint'}
                     />
                 </FormField>
 
@@ -94,34 +95,33 @@ export default function CategoryForm({ category, submitLabel = 'Save category' }
                         value={data.description}
                         onChange={(inputEvent) => setData('description', inputEvent.target.value)}
                         invalid={Boolean(errors.description)}
+                        aria-describedby={errors.description ? 'description-error' : 'description-hint'}
                     />
                 </FormField>
 
-                <div className="flex items-start gap-3">
+                <label
+                    htmlFor="is_active"
+                    className="flex cursor-pointer items-start gap-3 rounded-lg border border-line p-4 transition-colors hover:bg-panel focus-within:border-focus focus-within:ring-2 focus-within:ring-brand-line"
+                >
                     <input
                         id="is_active"
                         name="is_active"
                         type="checkbox"
                         checked={data.is_active}
                         onChange={(inputEvent) => setData('is_active', inputEvent.target.checked)}
-                        className="mt-1 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 dark:border-slate-700 dark:bg-slate-900 dark:focus:ring-offset-slate-900"
+                        className="mt-0.5 h-4 w-4 shrink-0 rounded border-line-strong accent-brand-solid focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                     />
-                    <div>
-                        <label
-                            htmlFor="is_active"
-                            className="block text-sm font-medium text-slate-700 dark:text-slate-200"
-                        >
-                            Active
-                        </label>
-                        <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-                            Active categories appear in public filters and new event forms. Inactive categories stay
-                            attached to existing events but are hidden from new selections.
-                        </p>
-                    </div>
-                </div>
+                    <span className="min-w-0">
+                        <span className="block text-sm font-medium text-ink-soft">Active</span>
+                        <span className="mt-1 block text-xs leading-relaxed text-subtle">
+                            Active categories appear in public filters and new event forms. Inactive categories
+                            stay attached to existing events but are hidden from new selections.
+                        </span>
+                    </span>
+                </label>
             </section>
 
-            <Button type="submit" disabled={processing} className="min-h-11">
+            <Button type="submit" disabled={processing}>
                 {processing ? 'Saving…' : submitLabel}
             </Button>
         </form>

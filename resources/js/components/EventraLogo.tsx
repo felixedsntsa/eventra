@@ -14,13 +14,13 @@ const LOGOS = {
 
 export default function EventraLogo({ tone = 'auto', className = 'h-9 w-auto' }: EventraLogoProps) {
     if (tone !== 'auto') {
-        return <img src={LOGOS[tone]} alt="Eventra" className={className} />
+        return <img src={LOGOS[tone]} alt="Eventra" width={252} height={64} className={className} />
     }
 
     return (
         <picture>
             <source media="(prefers-color-scheme: dark)" srcSet={LOGOS['on-dark']} />
-            <img src={LOGOS['on-light']} alt="Eventra" className={className} />
+            <img src={LOGOS['on-light']} alt="Eventra" width={252} height={64} className={className} />
         </picture>
     )
 }

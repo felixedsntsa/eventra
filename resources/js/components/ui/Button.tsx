@@ -1,29 +1,37 @@
 import type { ButtonHTMLAttributes } from 'react'
 import { cn } from '../../lib/cn'
+import { focusRingClassName } from '../../lib/styles'
 
-type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
-    variant?: 'primary' | 'secondary' | 'ghost'
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'destructive'
+
+const VARIANTS: Record<ButtonVariant, string> = {
+    primary:
+        'bg-brand-solid text-white shadow-xs hover:bg-brand-solid-hover focus-visible:outline-focus',
+    secondary:
+        'border border-line-strong bg-surface text-ink-soft shadow-xs hover:bg-panel focus-visible:outline-focus',
+    ghost: 'text-muted hover:bg-panel hover:text-ink focus-visible:outline-focus',
+    destructive:
+        'border border-danger-line bg-surface text-danger-ink shadow-xs hover:bg-danger-soft focus-visible:outline-focus',
 }
 
-const VARIANTS = {
-    primary:
-        'bg-indigo-600 text-white hover:bg-indigo-500 focus-visible:outline-indigo-600 disabled:bg-indigo-400',
-    secondary:
-        'border border-slate-300 bg-white text-slate-800 hover:bg-slate-100 focus-visible:outline-slate-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800',
-    ghost:
-        'text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-slate-400 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white',
-} as const
+const BASE =
+    'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60'
+
+type ButtonClassNameOptions = {
+    variant?: ButtonVariant
+    className?: string
+}
+
+export function buttonClassName({ variant = 'primary', className }: ButtonClassNameOptions = {}): string {
+    return cn(BASE, VARIANTS[variant], className)
+}
+
+type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
+    variant?: ButtonVariant
+}
+
+export { focusRingClassName }
 
 export default function Button({ variant = 'primary', className, type = 'button', ...props }: ButtonProps) {
-    return (
-        <button
-            type={type}
-            className={cn(
-                'inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60',
-                VARIANTS[variant],
-                className,
-            )}
-            {...props}
-        />
-    )
+    return <button type={type} className={buttonClassName({ variant, className })} {...props} />
 }

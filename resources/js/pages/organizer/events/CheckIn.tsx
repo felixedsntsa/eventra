@@ -1,9 +1,10 @@
-import { Head, Link, useForm } from '@inertiajs/react'
+import { Head, useForm } from '@inertiajs/react'
 import { useRef } from 'react'
 import type { FormEvent } from 'react'
-import EventStatusBadge from '../../../components/events/EventStatusBadge'
+import EventContextNav from '../../../components/events/EventContextNav'
 import Alert from '../../../components/ui/Alert'
 import Button from '../../../components/ui/Button'
+import Card, { cardClassName } from '../../../components/ui/Card'
 import FormField from '../../../components/ui/FormField'
 import Input from '../../../components/ui/Input'
 import AppLayout from '../../../layouts/AppLayout'
@@ -13,9 +14,6 @@ type CheckInProps = {
     event: EventCheckInSummary
     checkInResult: CheckInResult | null
 }
-
-const secondaryLinkClassName =
-    'text-sm font-medium text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
 
 function resultTone(outcome: CheckInOutcome): 'success' | 'error' | 'info' {
     if (outcome === 'valid') {
@@ -50,44 +48,33 @@ export default function CheckIn({ event, checkInResult }: CheckInProps) {
             <Head title={`Check-in · ${event.title}`} />
 
             <div className="max-w-3xl space-y-6">
-                <div className="flex flex-wrap items-center gap-2">
-                    <EventStatusBadge status={event.status} label={event.status_label} />
-                    <span className="text-sm text-slate-500 dark:text-slate-400">{event.title}</span>
-                    <Link href="/organizer/events" className={secondaryLinkClassName}>
-                        Back to events
-                    </Link>
-                    <Link href={`/organizer/events/${event.id}/edit`} className={secondaryLinkClassName}>
-                        Event settings
-                    </Link>
-                </div>
+                <EventContextNav event={event} />
 
-                <div className="grid gap-3 sm:grid-cols-3">
-                    <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-                        <p className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                            Checked in
-                        </p>
-                        <p className="mt-1 text-2xl font-semibold">
+                <div className="grid gap-4 sm:grid-cols-3">
+                    <Card>
+                        <p className="text-xs font-medium text-subtle">Checked in</p>
+                        <p className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">
                             {event.checked_in_count}
-                            <span className="text-base font-normal text-slate-500 dark:text-slate-400">
+                            <span className="text-base font-normal text-muted">
                                 {event.capacity !== null ? ` / ${event.capacity}` : ''}
                             </span>
                         </p>
-                    </div>
+                    </Card>
 
-                    <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-                        <p className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                            Schedule
+                    <Card>
+                        <p className="text-xs font-medium text-subtle">Schedule</p>
+                        <p className="mt-1 text-sm font-medium text-ink">
+                            {event.starts_at_display ?? 'Schedule not set'}
                         </p>
-                        <p className="mt-1 text-sm">{event.starts_at_display ?? 'Schedule not set'}</p>
-                        {event.timezone && <p className="text-xs text-slate-500 dark:text-slate-400">{event.timezone}</p>}
-                    </div>
+                        {event.timezone && <p className="mt-0.5 text-xs text-subtle">{event.timezone}</p>}
+                    </Card>
 
-                    <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-                        <p className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                            Venue
+                    <Card>
+                        <p className="text-xs font-medium text-subtle">Venue</p>
+                        <p className="mt-1 text-sm font-medium break-words text-ink">
+                            {event.venue ?? 'Location not set'}
                         </p>
-                        <p className="mt-1 text-sm">{event.venue ?? 'Location not set'}</p>
-                    </div>
+                    </Card>
                 </div>
 
                 {checkInResult && (
@@ -108,14 +95,11 @@ export default function CheckIn({ event, checkInResult }: CheckInProps) {
                     </Alert>
                 )}
 
-                <form
-                    onSubmit={submit}
-                    className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
-                >
+                <form onSubmit={submit} className={`${cardClassName} space-y-4`} autoComplete="off">
                     <div>
-                        <h2 className="text-lg font-semibold">Scan or enter a ticket</h2>
-                        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-                            Use a QR scanner — it types the code for you — or enter the 10-character reference printed
+                        <h2 className="text-lg font-semibold tracking-tight">Scan or enter a ticket</h2>
+                        <p className="mt-1 text-sm leading-relaxed text-muted">
+                            Use a QR scanner (it types the code for you) or enter the 10-character reference printed
                             on the ticket.
                         </p>
                     </div>
@@ -139,11 +123,12 @@ export default function CheckIn({ event, checkInResult }: CheckInProps) {
                             spellCheck={false}
                             enterKeyHint="go"
                             placeholder="Scan QR or type e.g. ABCDEFGHJK"
+                            aria-describedby={errors.code ? 'check-in-code-error' : 'check-in-code-hint'}
                             required
                         />
                     </FormField>
 
-                    <Button type="submit" disabled={processing}>
+                    <Button type="submit" disabled={processing} className="w-full sm:w-auto">
                         {processing ? 'Checking…' : 'Check in'}
                     </Button>
                 </form>

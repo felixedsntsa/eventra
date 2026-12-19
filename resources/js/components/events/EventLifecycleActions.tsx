@@ -36,7 +36,20 @@ export default function EventLifecycleActions({ eventId, status }: EventLifecycl
     }
 
     const lifecycleErrors = Object.entries(errors).filter(([field]) =>
-        ['status', 'title', 'description', 'starts_at', 'ends_at', 'timezone', 'registration_opens_at', 'registration_closes_at', 'capacity', 'venue_name', 'venue_address', 'online_url'].includes(field),
+        [
+            'status',
+            'title',
+            'description',
+            'starts_at',
+            'ends_at',
+            'timezone',
+            'registration_opens_at',
+            'registration_closes_at',
+            'capacity',
+            'venue_name',
+            'venue_address',
+            'online_url',
+        ].includes(field),
     )
 
     return (
@@ -60,13 +73,7 @@ export default function EventLifecycleActions({ eventId, status }: EventLifecycl
                 )}
 
                 {canCancel && (
-                    <Button
-                        type="button"
-                        variant="secondary"
-                        disabled={processing}
-                        onClick={cancel}
-                        className="border-red-300 text-red-700 hover:bg-red-50 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950"
-                    >
+                    <Button type="button" variant="destructive" disabled={processing} onClick={cancel}>
                         Cancel event
                     </Button>
                 )}

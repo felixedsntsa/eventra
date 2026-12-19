@@ -4,6 +4,7 @@ import Button from '../../components/ui/Button'
 import FormField from '../../components/ui/FormField'
 import Input from '../../components/ui/Input'
 import AuthLayout from '../../layouts/AuthLayout'
+import { inlineLinkClassName } from '../../lib/styles'
 
 type ResetPasswordProps = {
     token: string
@@ -34,6 +35,7 @@ export default function ResetPassword({ token, email }: ResetPasswordProps) {
                         type="email"
                         name="email"
                         autoComplete="email"
+                        spellCheck={false}
                         required
                         value={data.email}
                         onChange={(event) => setData('email', event.target.value)}
@@ -85,11 +87,8 @@ export default function ResetPassword({ token, email }: ResetPasswordProps) {
                 </Button>
             </form>
 
-            <p className="mt-6 text-center text-sm text-slate-600 dark:text-slate-400">
-                <Link
-                    href="/login"
-                    className="font-medium text-indigo-600 hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300"
-                >
+            <p className="mt-6 text-center text-sm text-muted">
+                <Link href="/login" className={inlineLinkClassName}>
                     Back to sign in
                 </Link>
             </p>

@@ -1,9 +1,12 @@
 import { Head, useForm } from '@inertiajs/react'
 import type { FormEvent } from 'react'
 import Button from '../../components/ui/Button'
+import { cardClassName } from '../../components/ui/Card'
 import FormField from '../../components/ui/FormField'
 import Input from '../../components/ui/Input'
+import Textarea from '../../components/ui/Textarea'
 import AppLayout from '../../layouts/AppLayout'
+import { pageIntroClassName } from '../../lib/styles'
 
 export default function Onboarding() {
     const { data, setData, post, processing, errors } = useForm({
@@ -21,11 +24,16 @@ export default function Onboarding() {
             <Head title="Become an organizer" />
 
             <div className="max-w-xl">
-                <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                <p className={pageIntroClassName}>
                     Tell attendees who is hosting your events. You can change these details later.
                 </p>
 
-                <form onSubmit={submit} className="mt-6 space-y-4" noValidate>
+                <form
+                    onSubmit={submit}
+                    className={`${cardClassName} mt-6 space-y-5`}
+                    noValidate
+                    autoComplete="off"
+                >
                     <FormField
                         label="Organizer name"
                         htmlFor="display_name"
@@ -45,14 +53,13 @@ export default function Onboarding() {
                     </FormField>
 
                     <FormField label="About your events" htmlFor="description" error={errors.description}>
-                        <textarea
+                        <Textarea
                             id="description"
                             name="description"
                             rows={5}
                             value={data.description}
                             onChange={(event) => setData('description', event.target.value)}
-                            className="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm transition placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-indigo-400 dark:focus:ring-indigo-900"
-                            aria-invalid={Boolean(errors.description) || undefined}
+                            invalid={Boolean(errors.description)}
                             aria-describedby={errors.description ? 'description-error' : undefined}
                         />
                     </FormField>

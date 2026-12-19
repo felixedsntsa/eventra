@@ -32,7 +32,7 @@ export default function VerifyEmail({ status }: VerifyEmailProps) {
                 </Alert>
             )}
 
-            <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+            <p className="text-sm leading-relaxed text-muted">
                 We sent a verification link to your inbox. If it did not arrive, request another one below.
             </p>
 

@@ -1,4 +1,8 @@
 import { Link } from '@inertiajs/react'
+import Badge from '../ui/Badge'
+import { cardClassName } from '../ui/Card'
+import { cn } from '../../lib/cn'
+import { focusRingClassName } from '../../lib/styles'
 import type { PublicEventSummary } from '../../types'
 
 type PublicEventCardProps = {
@@ -12,61 +16,62 @@ const TYPE_LABELS = {
 
 export default function PublicEventCard({ event }: PublicEventCardProps) {
     return (
-        <article className="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-indigo-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-indigo-800">
+        <article
+            className={cn(
+                cardClassName,
+                'flex h-full flex-col transition-colors hover:border-brand-line',
+            )}
+        >
             <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-200 dark:bg-indigo-950 dark:text-indigo-300 dark:ring-indigo-900">
-                    {event.category ?? 'Event'}
-                </span>
-                <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700 ring-1 ring-inset ring-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:ring-slate-700">
-                    {TYPE_LABELS[event.event_type]}
-                </span>
+                <Badge tone="primary">{event.category ?? 'Event'}</Badge>
+                <Badge tone="neutral">{TYPE_LABELS[event.event_type]}</Badge>
             </div>
 
-            <h2 className="mt-3 text-lg font-semibold tracking-tight">
-                <Link href={`/events/${event.slug}`} className="hover:text-indigo-700 dark:hover:text-indigo-300">
+            <h2 className="mt-4 text-lg font-semibold tracking-tight break-words text-ink">
+                <Link
+                    href={`/events/${event.slug}`}
+                    className={cn('rounded-sm transition-colors hover:text-brand', focusRingClassName)}
+                >
                     {event.title}
                 </Link>
             </h2>
 
-            <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+            <p className="mt-2 text-sm leading-relaxed text-muted">
                 {event.summary ?? 'More details will be announced soon.'}
             </p>
 
             <dl className="mt-auto space-y-2 pt-5 text-sm">
-                <div className="flex items-start gap-2">
-                    <dt className="w-16 shrink-0 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                        When
-                    </dt>
-                    <dd className="text-slate-700 dark:text-slate-300">
+                <div className="flex items-start gap-3">
+                    <dt className="w-16 shrink-0 text-xs font-medium text-subtle">When</dt>
+                    <dd className="min-w-0 break-words text-ink-soft">
                         {event.starts_at_display ?? 'Schedule to be announced'}
                         {event.starts_at_display && event.timezone ? ` · ${event.timezone}` : ''}
                     </dd>
                 </div>
 
-                <div className="flex items-start gap-2">
-                    <dt className="w-16 shrink-0 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                        Where
-                    </dt>
-                    <dd className="text-slate-700 dark:text-slate-300">
+                <div className="flex items-start gap-3">
+                    <dt className="w-16 shrink-0 text-xs font-medium text-subtle">Where</dt>
+                    <dd className="min-w-0 break-words text-ink-soft">
                         {event.venue ?? 'Location to be announced'}
                     </dd>
                 </div>
 
                 {event.capacity !== null && (
-                    <div className="flex items-start gap-2">
-                        <dt className="w-16 shrink-0 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                            Capacity
-                        </dt>
-                        <dd className="text-slate-700 dark:text-slate-300">{event.capacity} seats</dd>
+                    <div className="flex items-start gap-3">
+                        <dt className="w-16 shrink-0 text-xs font-medium text-subtle">Capacity</dt>
+                        <dd className="min-w-0 text-ink-soft tabular-nums">{event.capacity} seats</dd>
                     </div>
                 )}
             </dl>
 
             <Link
                 href={`/events/${event.slug}`}
-                className="mt-5 inline-flex text-sm font-semibold text-indigo-700 hover:text-indigo-600 dark:text-indigo-300 dark:hover:text-indigo-200"
+                className={cn(
+                    'mt-5 inline-flex min-h-11 items-center text-sm font-semibold text-brand transition-colors hover:text-brand-strong',
+                    focusRingClassName,
+                )}
             >
-                View details →
+                View details
             </Link>
         </article>
     )

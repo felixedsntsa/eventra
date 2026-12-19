@@ -2,9 +2,9 @@
 
 Context untuk session OpenCode baru. Dokumen ini merangkum **apa yang sudah ada di repo**, bukan rencana. Baca ini dulu sebelum membuka file lain.
 
-- Status terakhir: Epic **E0–E3 selesai**, **E4.1–E4.5 selesai**, **E5.1–E5.5 selesai**, dan **E6.1 category administration**; suite **288 test / 1738 assertion lulus**.
-- Slice E6.1 dikerjakan di branch **`feature/category-administration`** lalu di-merge ke `main`; basis `main` sebelumnya: `f0147c5` (PR E5.5).
-- Langkah berikutnya: **E6.2 event/user moderation**, lalu E6.3–E6.6.
+- Status terakhir: Epic **E0–E3 selesai**, **E4.1–E4.5 selesai**, **E5.1–E5.5 selesai**, **E6.1 category administration**, dan **UI consistency + light mode**; suite **288 test / 1738 assertion lulus**.
+- Slice E6.1 dikerjakan di branch **`feature/category-administration`** lalu di-merge ke `main`; basis `main` sebelumnya: `f0147c5` (PR E5.5). UI polish dikerjakan di branch **`feature/ui-consistency-light-mode`**.
+- Langkah berikutnya: review/commit UI polish, lalu **E6.2 event/user moderation**, lalu E6.3–E6.6.
 - Dokumen produk tetap sumber kebenaran: `docs/PRD.md`, `docs/domain-rules.md`, `docs/database.md`, `docs/security.md`, `docs/testing.md`, `docs/architecture.md`, `docs/adr/*`.
 
 > Peringatan: `AGENTS.md` bagian "Baseline and framework quirks" sudah **stale** (menyebut SQLite, baseline merah, "No CI", "JS/JSX"). Kondisi nyata: PostgreSQL, baseline hijau, CI ada, frontend TypeScript. Jangan percaya klaim lama itu.
@@ -185,14 +185,14 @@ Catatan: route organizer sengaja **tidak** dibatasi middleware role; otorisasi l
 
 ## 6. Frontend yang bisa dipakai ulang
 
-- Layout: `resources/js/layouts/AppLayout.tsx` (prop `title`, `children`; nav auth-aware; render `flash.success/error`), `AuthLayout.tsx`.
-- Alert: `components/ui/Alert.tsx` (`tone: success|error|info`).
-- Events: `components/events/EventForm.tsx`, `EventLifecycleActions.tsx`, `EventStatusBadge.tsx`, `PublicEventCard.tsx`.
-- Lain: `components/EventraLogo.tsx`, `lib/cn.ts`, `types/index.ts` (semua tipe props Inertia ada di sini — tambahkan tipe baru di file ini).
+- Layout: `resources/js/layouts/AppLayout.tsx` (prop `title`, `children`; nav auth-aware; render `flash.success/error`; skip link), `AuthLayout.tsx`.
+- Primitif UI: `components/ui/{Alert,Badge,Button,Card,EmptyState,FormField,Input,Pagination,Select,StatCard,Textarea,ThemeToggle}.tsx`; helper kelas bersama di `lib/styles.ts`; tema di `lib/theme.ts` (`localStorage` key `eventra-theme`, fallback `prefers-color-scheme`, sinkron ke `data-theme` + `theme-color`).
+- Events: `components/events/{EventContextNav,EventForm,EventLifecycleActions,EventStatusBadge,PublicEventCard}.tsx`.
+- Lain: `components/EventraLogo.tsx` (`tone="auto"` mengikuti color scheme), `lib/cn.ts`, `types/index.ts` (semua tipe props Inertia ada di sini — tambahkan tipe baru di file ini).
 - Halaman: `pages/Home.tsx`, `pages/auth/*`, `pages/events/{Index,Show}.tsx`, `pages/organizer/*`, `pages/tickets/{Index,Show}.tsx`, `pages/admin/Dashboard.tsx`, `pages/admin/categories/{Index,Create,Edit}.tsx`, `pages/organizer/events/{Analytics,Participants,Staff,CheckIn}.tsx`.
 - Komponen admin: `components/admin/AdminNav.tsx`, `components/admin/CategoryForm.tsx`.
 
-Konvensi halaman: folder `resources/js/pages` **lowercase**; nama prop Inertia harus cocok dengan `Inertia::render('tickets/Index', [...])`. Komponen memakai default export. Styling Tailwind 4 dengan dukungan dark mode.
+Konvensi halaman: folder `resources/js/pages` **lowercase**; nama prop Inertia harus cocok dengan `Inertia::render('tickets/Index', [...])`. Komponen memakai default export. Styling Tailwind 4 memakai token CSS semantik di `resources/css/app.css`; light mode default dan dark mode memakai override `:root[data-theme='dark']`, diatur oleh `ThemeToggle` (tersedia di header publik, app, dan auth) dengan inisialisasi awal mengikuti `prefers-color-scheme`. Jangan menambah kelas `dark:` atau palet `slate`/`indigo` hard-coded baru di halaman. Komponen interaktif wajib punya `focus-visible` state dan target minimal 44px.
 
 ## 7. Konvensi & keputusan arsitektur
 

@@ -11,17 +11,17 @@ type FormFieldProps = {
 export default function FormField({ label, htmlFor, error, hint, children }: FormFieldProps) {
     return (
         <div className="space-y-1.5">
-            <label htmlFor={htmlFor} className="block text-sm font-medium text-slate-700 dark:text-slate-200">
+            <label htmlFor={htmlFor} className="block text-sm font-medium text-ink-soft">
                 {label}
             </label>
             {children}
             {hint && !error && (
-                <p id={`${htmlFor}-hint`} className="text-xs text-slate-500 dark:text-slate-400">
+                <p id={`${htmlFor}-hint`} className="text-xs leading-relaxed text-subtle">
                     {hint}
                 </p>
             )}
             {error && (
-                <p id={`${htmlFor}-error`} className="text-xs font-medium text-red-600 dark:text-red-400" role="alert">
+                <p id={`${htmlFor}-error`} className="text-xs font-medium text-danger-ink" role="alert">
                     {error}
                 </p>
             )}
