@@ -1,11 +1,13 @@
-import { Head, Link, router, useForm } from '@inertiajs/react'
+import { Head, router, useForm } from '@inertiajs/react'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import EventStatusBadge from '../../../components/events/EventStatusBadge'
+import EventContextNav from '../../../components/events/EventContextNav'
 import Button from '../../../components/ui/Button'
+import { cardClassName } from '../../../components/ui/Card'
 import FormField from '../../../components/ui/FormField'
 import Input from '../../../components/ui/Input'
 import AppLayout from '../../../layouts/AppLayout'
+import { pageIntroClassName } from '../../../lib/styles'
 import type { EventStaffMember, EventStatus } from '../../../types'
 
 type StaffProps = {
@@ -17,9 +19,6 @@ type StaffProps = {
     }
     staff: EventStaffMember[]
 }
-
-const secondaryLinkClassName =
-    'text-sm font-medium text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
 
 export default function Staff({ event, staff }: StaffProps) {
     const { data, setData, post, processing, errors, reset } = useForm({ email: '' })
@@ -52,34 +51,22 @@ export default function Staff({ event, staff }: StaffProps) {
             <Head title={`Staff · ${event.title}`} />
 
             <div className="max-w-3xl space-y-6">
-                <div className="flex flex-wrap items-center gap-2">
-                    <EventStatusBadge status={event.status} label={event.status_label} />
-                    <span className="text-sm text-slate-500 dark:text-slate-400">{event.title}</span>
-                    <Link href={`/organizer/events/${event.id}/edit`} className={secondaryLinkClassName}>
-                        Back to event
-                    </Link>
-                    <Link href={`/organizer/events/${event.id}/check-in`} className={secondaryLinkClassName}>
-                        Open check-in
-                    </Link>
-                </div>
+                <EventContextNav event={event} />
 
-                <p className="max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                <p className={pageIntroClassName}>
                     Assigned staff can check in tickets for this event only. They cannot see other organizer events.
                 </p>
 
-                <form
-                    onSubmit={assign}
-                    className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
-                >
+                <form onSubmit={assign} className={`${cardClassName} space-y-4`} autoComplete="off">
                     <div>
-                        <h2 className="text-lg font-semibold">Assign staff</h2>
-                        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+                        <h2 className="text-lg font-semibold tracking-tight">Assign staff</h2>
+                        <p className="mt-1 text-sm leading-relaxed text-muted">
                             The person needs an existing Eventra account.
                         </p>
                     </div>
 
                     <div className="flex flex-wrap items-end gap-3">
-                        <div className="min-w-0 flex-1">
+                        <div className="min-w-0 flex-1 basis-60">
                             <FormField
                                 label="Account email"
                                 htmlFor="staff-email"
@@ -90,10 +77,12 @@ export default function Staff({ event, staff }: StaffProps) {
                                     id="staff-email"
                                     type="email"
                                     name="email"
-                                    autoComplete="email"
+                                    autoComplete="off"
+                                    spellCheck={false}
                                     value={data.email}
                                     onChange={(changeEvent) => setData('email', changeEvent.target.value)}
                                     invalid={Boolean(errors.email)}
+                                    aria-describedby={errors.email ? 'staff-email-error' : 'staff-email-hint'}
                                     required
                                 />
                             </FormField>
@@ -105,24 +94,24 @@ export default function Staff({ event, staff }: StaffProps) {
                     </div>
                 </form>
 
-                <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-                    <h2 className="text-lg font-semibold">Assigned staff</h2>
+                <section className={cardClassName}>
+                    <h2 className="text-lg font-semibold tracking-tight">Assigned staff</h2>
 
                     {staff.length === 0 ? (
-                        <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
+                        <p className="mt-2 text-sm leading-relaxed text-muted">
                             No staff assigned yet. Only you and platform administrators can check in tickets.
                         </p>
                     ) : (
-                        <ul className="mt-4 divide-y divide-slate-200 dark:divide-slate-800">
+                        <ul className="mt-4 divide-y divide-line">
                             {staff.map((member) => (
                                 <li
                                     key={member.id}
                                     className="flex flex-wrap items-center justify-between gap-3 py-4 first:pt-0 last:pb-0"
                                 >
                                     <div className="min-w-0">
-                                        <p className="font-medium">{member.name}</p>
-                                        <p className="text-sm text-slate-600 dark:text-slate-400">{member.email}</p>
-                                        <p className="mt-1 text-xs text-slate-500 dark:text-slate-500">
+                                        <p className="font-medium break-words text-ink">{member.name}</p>
+                                        <p className="text-sm break-all text-muted">{member.email}</p>
+                                        <p className="mt-1 text-xs leading-relaxed text-subtle">
                                             {member.assigned_at_display
                                                 ? `Assigned ${member.assigned_at_display}`
                                                 : 'Assignment recorded'}
@@ -132,10 +121,9 @@ export default function Staff({ event, staff }: StaffProps) {
 
                                     <Button
                                         type="button"
-                                        variant="secondary"
+                                        variant="destructive"
                                         disabled={removingId === member.id}
                                         onClick={() => remove(member)}
-                                        className="border-red-300 text-red-700 hover:bg-red-50 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950"
                                     >
                                         {removingId === member.id ? 'Removing…' : 'Remove'}
                                     </Button>

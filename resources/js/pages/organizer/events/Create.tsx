@@ -1,6 +1,7 @@
 import { Head } from '@inertiajs/react'
 import EventForm from '../../../components/events/EventForm'
 import AppLayout from '../../../layouts/AppLayout'
+import { pageIntroClassName } from '../../../lib/styles'
 import type { CategoryOption } from '../../../types'
 
 type CreateProps = {
@@ -13,7 +14,7 @@ export default function Create({ categories }: CreateProps) {
             <Head title="Create event" />
 
             <div className="max-w-3xl">
-                <p className="mb-6 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                <p className={`${pageIntroClassName} mb-6`}>
                     Save the essentials now and finish the schedule, registration, and location details later. The
                     event stays private until you publish it.
                 </p>

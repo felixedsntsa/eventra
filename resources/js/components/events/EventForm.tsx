@@ -1,10 +1,12 @@
 import { Link, useForm } from '@inertiajs/react'
 import type { FormEvent } from 'react'
 import Button from '../ui/Button'
+import { cardClassName } from '../ui/Card'
 import FormField from '../ui/FormField'
 import Input from '../ui/Input'
 import Select from '../ui/Select'
 import Textarea from '../ui/Textarea'
+import { textLinkClassName } from '../../lib/styles'
 import type { CategoryOption, EventFormData, EventType } from '../../types'
 
 const FALLBACK_TIMEZONES = [
@@ -118,11 +120,11 @@ export default function EventForm({ categories, event, submitLabel = 'Save draft
     }
 
     return (
-        <form onSubmit={submit} className="space-y-8" noValidate>
-            <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+        <form onSubmit={submit} className="space-y-6" noValidate autoComplete="off">
+            <section className={`${cardClassName} space-y-5`}>
                 <div>
-                    <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Basics</h2>
-                    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                    <h2 className="text-base font-semibold text-ink">Basics</h2>
+                    <p className="mt-1 text-xs leading-relaxed text-subtle">
                         Only a title is required to save a draft.
                     </p>
                 </div>
@@ -152,6 +154,7 @@ export default function EventForm({ categories, event, submitLabel = 'Save draft
                         value={data.slug}
                         onChange={(inputEvent) => setData('slug', inputEvent.target.value)}
                         invalid={Boolean(errors.slug)}
+                        spellCheck={false}
                         aria-describedby={errors.slug ? 'slug-error' : 'slug-hint'}
                     />
                 </FormField>
@@ -199,10 +202,10 @@ export default function EventForm({ categories, event, submitLabel = 'Save draft
                 </FormField>
             </section>
 
-            <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+            <section className={`${cardClassName} space-y-5`}>
                 <div>
-                    <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Schedule</h2>
-                    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                    <h2 className="text-base font-semibold text-ink">Schedule</h2>
+                    <p className="mt-1 text-xs leading-relaxed text-subtle">
                         Times are entered in the event timezone and stored in UTC.
                     </p>
                 </div>
@@ -251,10 +254,10 @@ export default function EventForm({ categories, event, submitLabel = 'Save draft
                 </FormField>
             </section>
 
-            <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+            <section className={`${cardClassName} space-y-5`}>
                 <div>
-                    <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Registration</h2>
-                    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                    <h2 className="text-base font-semibold text-ink">Registration</h2>
+                    <p className="mt-1 text-xs leading-relaxed text-subtle">
                         Required before the event can be published.
                     </p>
                 </div>
@@ -313,10 +316,10 @@ export default function EventForm({ categories, event, submitLabel = 'Save draft
                 </FormField>
             </section>
 
-            <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+            <section className={`${cardClassName} space-y-5`}>
                 <div>
-                    <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Location</h2>
-                    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                    <h2 className="text-base font-semibold text-ink">Location</h2>
+                    <p className="mt-1 text-xs leading-relaxed text-subtle">
                         In-person events need a venue. Online events need a joining URL.
                     </p>
                 </div>
@@ -380,14 +383,11 @@ export default function EventForm({ categories, event, submitLabel = 'Save draft
                 )}
             </section>
 
-            <div className="flex flex-wrap items-center gap-3 border-t border-slate-200 pt-6 dark:border-slate-800">
+            <div className="flex flex-wrap items-center gap-3 border-t border-line pt-6">
                 <Button type="submit" disabled={processing}>
                     {processing ? 'Saving…' : submitLabel}
                 </Button>
-                <Link
-                    href="/organizer/events"
-                    className="text-sm font-medium text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
-                >
+                <Link href="/organizer/events" className={textLinkClassName}>
                     Cancel
                 </Link>
             </div>

@@ -1,5 +1,13 @@
 import { Head, Link } from '@inertiajs/react'
+import Badge from '../../components/ui/Badge'
+import type { BadgeTone } from '../../components/ui/Badge'
+import { buttonClassName } from '../../components/ui/Button'
+import { cardClassName } from '../../components/ui/Card'
+import EmptyState from '../../components/ui/EmptyState'
+import Pagination from '../../components/ui/Pagination'
 import AppLayout from '../../layouts/AppLayout'
+import { cn } from '../../lib/cn'
+import { focusRingClassName, pageIntroClassName } from '../../lib/styles'
 import type { AttendeeTicketSummary, Paginated, TicketFilter, TicketStatus } from '../../types'
 
 type IndexProps = {
@@ -11,22 +19,21 @@ type IndexProps = {
     }
 }
 
-const STATUS_STYLES: Record<TicketStatus, string> = {
-    valid: 'bg-emerald-50 text-emerald-800 ring-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:ring-emerald-900',
-    checked_in: 'bg-sky-50 text-sky-800 ring-sky-200 dark:bg-sky-950 dark:text-sky-300 dark:ring-sky-900',
-    revoked: 'bg-red-50 text-red-800 ring-red-200 dark:bg-red-950 dark:text-red-300 dark:ring-red-900',
+const STATUS_TONES: Record<TicketStatus, BadgeTone> = {
+    valid: 'success',
+    checked_in: 'info',
+    revoked: 'danger',
 }
 
-const secondaryButtonClassName =
-    'inline-flex items-center justify-center rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800'
-
-const tabClassName =
-    'rounded-lg px-4 py-2 text-sm font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600'
+const tabClassName = cn(
+    'inline-flex min-h-11 items-center rounded-md px-3.5 py-2 text-sm font-medium transition-colors',
+    focusRingClassName,
+)
 
 function tabStyles(isActive: boolean): string {
     return isActive
-        ? `${tabClassName} bg-indigo-600 text-white hover:bg-indigo-500`
-        : `${tabClassName} border border-slate-300 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800`
+        ? `${tabClassName} bg-surface text-ink shadow-xs`
+        : `${tabClassName} text-muted hover:text-ink`
 }
 
 export default function Index({ tickets, filter, counts }: IndexProps) {
@@ -36,16 +43,18 @@ export default function Index({ tickets, filter, counts }: IndexProps) {
 
             <div className="space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <p className="max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                    <p className={pageIntroClassName}>
                         Show your QR code at the entrance. Every ticket belongs to you alone.
                     </p>
 
-                    <div className="flex items-center gap-2" role="tablist" aria-label="Ticket timeframe">
+                    <nav
+                        aria-label="Ticket timeframe"
+                        className="inline-flex flex-wrap items-center gap-1 rounded-lg bg-panel p-1"
+                    >
                         <Link
                             href="/my/tickets"
                             preserveScroll
-                            role="tab"
-                            aria-selected={filter === 'upcoming'}
+                            aria-current={filter === 'upcoming' ? 'page' : undefined}
                             className={tabStyles(filter === 'upcoming')}
                         >
                             Upcoming ({counts.upcoming})
@@ -53,66 +62,66 @@ export default function Index({ tickets, filter, counts }: IndexProps) {
                         <Link
                             href="/my/tickets?filter=past"
                             preserveScroll
-                            role="tab"
-                            aria-selected={filter === 'past'}
+                            aria-current={filter === 'past' ? 'page' : undefined}
                             className={tabStyles(filter === 'past')}
                         >
                             Past ({counts.past})
                         </Link>
-                    </div>
+                    </nav>
                 </div>
 
                 {tickets.data.length === 0 ? (
-                    <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center dark:border-slate-700 dark:bg-slate-900">
-                        <h2 className="text-lg font-semibold">
-                            {filter === 'past' ? 'No past tickets' : 'No upcoming tickets'}
-                        </h2>
-                        <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-                            {filter === 'past'
+                    <EmptyState
+                        title={filter === 'past' ? 'No past tickets' : 'No upcoming tickets'}
+                        description={
+                            filter === 'past'
                                 ? 'Tickets move here after the event ends.'
-                                : 'Register for a free event and your ticket will appear here.'}
-                        </p>
-                        {filter === 'upcoming' && (
-                            <Link
-                                href="/events"
-                                className="mt-6 inline-flex items-center justify-center rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-500"
-                            >
-                                Explore events
-                            </Link>
-                        )}
-                    </div>
+                                : 'Register for a free event and your ticket will appear here.'
+                        }
+                        action={
+                            filter === 'upcoming' ? (
+                                <Link href="/events" className={buttonClassName()}>
+                                    Explore events
+                                </Link>
+                            ) : undefined
+                        }
+                    />
                 ) : (
-                    <ul className="space-y-3">
+                    <ul className="space-y-4">
                         {tickets.data.map((ticket) => (
                             <li key={ticket.reference}>
                                 <Link
                                     href={`/my/tickets/${ticket.reference}`}
-                                    className="block rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-indigo-300 hover:shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-indigo-700"
+                                    className={cn(
+                                        cardClassName,
+                                        'block transition-colors hover:border-brand-line',
+                                        focusRingClassName,
+                                    )}
                                 >
                                     <div className="flex flex-wrap items-start justify-between gap-4">
                                         <div className="min-w-0">
                                             <div className="flex flex-wrap items-center gap-2">
-                                                <h2 className="text-lg font-semibold">{ticket.event_title}</h2>
-                                                <span
-                                                    className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${STATUS_STYLES[ticket.ticket_status]}`}
-                                                >
+                                                <h2 className="text-lg font-semibold tracking-tight break-words">
+                                                    {ticket.event_title}
+                                                </h2>
+                                                <Badge tone={STATUS_TONES[ticket.ticket_status]}>
                                                     {ticket.ticket_status_label}
-                                                </span>
+                                                </Badge>
                                             </div>
 
-                                            <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
+                                            <p className="mt-2 text-sm text-muted">
                                                 {ticket.starts_at_display ?? 'Schedule not set'}
                                                 {ticket.starts_at_display && ticket.timezone
                                                     ? ` · ${ticket.timezone}`
                                                     : ''}
                                             </p>
 
-                                            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                                            <p className="mt-1 text-sm text-subtle">
                                                 {ticket.venue ?? 'Location not set'}
                                             </p>
                                         </div>
 
-                                        <span className="font-mono text-sm font-semibold tracking-wider text-slate-700 dark:text-slate-200">
+                                        <span className="font-mono text-sm font-semibold tracking-wider text-ink-soft whitespace-nowrap">
                                             {ticket.reference}
                                         </span>
                                     </div>
@@ -122,26 +131,7 @@ export default function Index({ tickets, filter, counts }: IndexProps) {
                     </ul>
                 )}
 
-                {tickets.total > 0 && (
-                    <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-slate-600 dark:text-slate-400">
-                        <span>
-                            Showing {tickets.from ?? 0}–{tickets.to ?? 0} of {tickets.total}
-                        </span>
-
-                        <div className="flex items-center gap-2">
-                            {tickets.prev_page_url && (
-                                <Link href={tickets.prev_page_url} preserveScroll className={secondaryButtonClassName}>
-                                    Previous
-                                </Link>
-                            )}
-                            {tickets.next_page_url && (
-                                <Link href={tickets.next_page_url} preserveScroll className={secondaryButtonClassName}>
-                                    Next
-                                </Link>
-                            )}
-                        </div>
-                    </div>
-                )}
+                <Pagination paginator={tickets} />
             </div>
         </AppLayout>
     )

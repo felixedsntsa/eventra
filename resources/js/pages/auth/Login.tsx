@@ -5,6 +5,7 @@ import Button from '../../components/ui/Button'
 import FormField from '../../components/ui/FormField'
 import Input from '../../components/ui/Input'
 import AuthLayout from '../../layouts/AuthLayout'
+import { inlineLinkClassName } from '../../lib/styles'
 
 type LoginProps = {
     canResetPassword: boolean
@@ -43,6 +44,7 @@ export default function Login({ canResetPassword, status }: LoginProps) {
                         type="email"
                         name="email"
                         autoComplete="email"
+                        spellCheck={false}
                         required
                         autoFocus
                         value={data.email}
@@ -66,23 +68,20 @@ export default function Login({ canResetPassword, status }: LoginProps) {
                     />
                 </FormField>
 
-                <div className="flex items-center justify-between gap-3">
-                    <label className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <label className="flex items-center gap-2 text-sm text-muted">
                         <input
                             type="checkbox"
                             name="remember"
                             checked={data.remember}
                             onChange={(event) => setData('remember', event.target.checked)}
-                            className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 dark:border-slate-600 dark:bg-slate-800"
+                            className="h-4 w-4 rounded border-line-strong accent-brand-solid focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                         />
                         Remember me
                     </label>
 
                     {canResetPassword && (
-                        <Link
-                            href="/forgot-password"
-                            className="text-sm font-medium text-indigo-600 hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300"
-                        >
+                        <Link href="/forgot-password" className={inlineLinkClassName}>
                             Forgot password?
                         </Link>
                     )}
@@ -93,12 +92,9 @@ export default function Login({ canResetPassword, status }: LoginProps) {
                 </Button>
             </form>
 
-            <p className="mt-6 text-center text-sm text-slate-600 dark:text-slate-400">
+            <p className="mt-6 text-center text-sm text-muted">
                 Don&apos;t have an account?{' '}
-                <Link
-                    href="/register"
-                    className="font-medium text-indigo-600 hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300"
-                >
+                <Link href="/register" className={inlineLinkClassName}>
                     Create one
                 </Link>
             </p>

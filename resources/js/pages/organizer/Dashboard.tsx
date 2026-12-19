@@ -1,5 +1,9 @@
 import { Head, Link } from '@inertiajs/react'
+import { buttonClassName } from '../../components/ui/Button'
+import { cardClassName } from '../../components/ui/Card'
+import StatCard from '../../components/ui/StatCard'
 import AppLayout from '../../layouts/AppLayout'
+import { pageIntroClassName } from '../../lib/styles'
 
 type DashboardProps = {
     profile: {
@@ -24,9 +28,6 @@ type DashboardProps = {
     }
 }
 
-const statClassName =
-    'rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900'
-
 export default function Dashboard({
     profile,
     events,
@@ -39,97 +40,84 @@ export default function Dashboard({
             <Head title="Organizer dashboard" />
 
             <div className="space-y-6">
+                <p className={pageIntroClassName}>
+                    Track your events, confirmed registrations, capacity use, and check-ins.
+                </p>
+
                 <section aria-labelledby="dashboard-metrics-heading">
-                    <h2 id="dashboard-metrics-heading" className="text-lg font-semibold">
+                    <h2 id="dashboard-metrics-heading" className="text-lg font-semibold tracking-tight">
                         Overview
                     </h2>
 
-                    <dl className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                        <div className={statClassName}>
-                            <dt className="text-sm font-medium text-slate-600 dark:text-slate-400">Events</dt>
-                            <dd className="mt-2 text-2xl font-semibold">{events.total}</dd>
-                            <dd className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                                {events.published} published
-                            </dd>
-                        </div>
+                    <dl className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                        <StatCard
+                            label="Events"
+                            value={events.total}
+                            detail={`${events.published} published`}
+                        />
 
-                        <div className={statClassName}>
-                            <dt className="text-sm font-medium text-slate-600 dark:text-slate-400">
-                                Registrations
-                            </dt>
-                            <dd className="mt-2 text-2xl font-semibold">{registrations.confirmed}</dd>
-                            <dd className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                                Confirmed across your events
-                            </dd>
-                        </div>
+                        <StatCard
+                            label="Registrations"
+                            value={registrations.confirmed}
+                            detail="Confirmed across your events"
+                        />
 
-                        <div className={statClassName}>
-                            <dt className="text-sm font-medium text-slate-600 dark:text-slate-400">
-                                Capacity used
-                            </dt>
-                            <dd className="mt-2 text-2xl font-semibold">
-                                {capacity.utilization_percent !== null
+                        <StatCard
+                            label="Capacity used"
+                            value={
+                                capacity.utilization_percent !== null
                                     ? `${capacity.utilization_percent}%`
-                                    : 'Not set'}
-                            </dd>
-                            <dd className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                                {capacity.total > 0
+                                    : 'Not set'
+                            }
+                            detail={
+                                capacity.total > 0
                                     ? `${capacity.used} of ${capacity.total} capacity confirmed`
-                                    : 'Add a capacity to your events to measure this'}
-                            </dd>
-                        </div>
+                                    : 'Add a capacity to your events to measure this'
+                            }
+                        />
 
-                        <div className={statClassName}>
-                            <dt className="text-sm font-medium text-slate-600 dark:text-slate-400">Check-ins</dt>
-                            <dd className="mt-2 text-2xl font-semibold">{check_ins.total}</dd>
-                            <dd className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                                Tickets checked in
-                            </dd>
-                        </div>
+                        <StatCard label="Check-ins" value={check_ins.total} detail="Tickets checked in" />
                     </dl>
 
                     {events.total === 0 && (
-                        <p className="mt-4 rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-600 dark:border-slate-700 dark:text-slate-400">
+                        <p className="mt-4 rounded-xl border border-dashed border-line-strong bg-surface px-4 py-3 text-sm leading-relaxed text-muted">
                             No events yet. Create your first event to start collecting registrations and check-ins.
                         </p>
                     )}
                 </section>
 
                 <div className="grid gap-6 lg:grid-cols-3">
-                    <section className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900 lg:col-span-2">
-                        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-500 dark:text-indigo-400">
-                            Organizer profile
-                        </p>
-                        <h2 className="mt-2 text-xl font-semibold">{profile.display_name}</h2>
-                        <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                    <section className={`${cardClassName} lg:col-span-2`}>
+                        <p className="text-xs font-medium text-brand">Organizer profile</p>
+                        <h2 className="mt-2 text-xl font-semibold tracking-tight break-words">
+                            {profile.display_name}
+                        </h2>
+                        <p className="mt-3 text-sm leading-relaxed text-muted">
                             {profile.description ?? 'No description yet. Add one so attendees know what to expect.'}
                         </p>
 
                         <Link
                             href={`/organizer/profile/${profile.id}/edit`}
-                            className="mt-6 inline-flex rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                            className={buttonClassName({ variant: 'secondary', className: 'mt-6' })}
                         >
                             Edit profile
                         </Link>
                     </section>
 
-                    <section className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
-                        <h2 className="text-sm font-semibold">Your events</h2>
-                        <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                    <section className={cardClassName}>
+                        <h2 className="text-lg font-semibold tracking-tight">Your events</h2>
+                        <p className="mt-2 text-sm leading-relaxed text-muted">
                             You have {events.total} event{events.total === 1 ? '' : 's'}, {events.published}{' '}
                             published.
                         </p>
 
-                        <div className="mt-4 flex flex-wrap gap-2">
-                            <Link
-                                href="/organizer/events"
-                                className="inline-flex rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-500"
-                            >
+                        <div className="mt-5 flex flex-wrap gap-2">
+                            <Link href="/organizer/events" className={buttonClassName({ className: 'px-3.5' })}>
                                 Manage events
                             </Link>
                             <Link
                                 href="/organizer/events/create"
-                                className="inline-flex rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                                className={buttonClassName({ variant: 'secondary', className: 'px-3.5' })}
                             >
                                 Create event
                             </Link>
