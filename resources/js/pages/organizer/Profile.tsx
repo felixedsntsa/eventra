@@ -6,6 +6,7 @@ import FormField from '../../components/ui/FormField'
 import Input from '../../components/ui/Input'
 import Textarea from '../../components/ui/Textarea'
 import AppLayout from '../../layouts/AppLayout'
+import { isFinePointer } from '../../lib/focus'
 import { textLinkClassName } from '../../lib/styles'
 
 type ProfileProps = {
@@ -43,7 +44,7 @@ export default function Profile({ profile }: ProfileProps) {
                             id="display_name"
                             name="display_name"
                             required
-                            autoFocus
+                            autoFocus={isFinePointer()}
                             value={data.display_name}
                             onChange={(event) => setData('display_name', event.target.value)}
                             invalid={Boolean(errors.display_name)}

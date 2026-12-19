@@ -5,7 +5,8 @@ import Button from '../../components/ui/Button'
 import FormField from '../../components/ui/FormField'
 import Input from '../../components/ui/Input'
 import AuthLayout from '../../layouts/AuthLayout'
-import { inlineLinkClassName } from '../../lib/styles'
+import { isFinePointer } from '../../lib/focus'
+import { textLinkClassName } from '../../lib/styles'
 
 type ForgotPasswordProps = {
     status?: string | null
@@ -43,7 +44,7 @@ export default function ForgotPassword({ status }: ForgotPasswordProps) {
                         autoComplete="email"
                         spellCheck={false}
                         required
-                        autoFocus
+                        autoFocus={isFinePointer()}
                         value={data.email}
                         onChange={(event) => setData('email', event.target.value)}
                         invalid={Boolean(errors.email)}
@@ -57,7 +58,7 @@ export default function ForgotPassword({ status }: ForgotPasswordProps) {
             </form>
 
             <p className="mt-6 text-center text-sm text-muted">
-                <Link href="/login" className={inlineLinkClassName}>
+                <Link href="/login" className={textLinkClassName}>
                     Back to sign in
                 </Link>
             </p>

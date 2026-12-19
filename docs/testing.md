@@ -43,6 +43,7 @@
 - Ticket wallet empty/populated states.
 - Check-in result states.
 - Keyboard interaction for dialogs, menus, forms, and scanner fallback.
+- No automated frontend test runner, browser E2E, ESLint, or Prettier is installed. The responsive/accessibility review (E6.3) is a code-level audit plus contrast calculation, `npm run typecheck`, and `npm run build`; manual browser click-through and screen-reader checks are not implied and must be reported separately if performed.
 
 ## End-to-end tests
 - Organizer creates and publishes event.

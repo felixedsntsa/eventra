@@ -2,9 +2,9 @@
 
 Context untuk session OpenCode baru. Dokumen ini merangkum **apa yang sudah ada di repo**, bukan rencana. Baca ini dulu sebelum membuka file lain.
 
-- Status terakhir: Epic **E0–E3 selesai**, **E4.1–E4.5 selesai**, **E5.1–E5.5 selesai**, **E6.1 category administration**, **E6.2 event/user moderation**, dan **UI consistency + light mode**.
-- Slice E6.1 dikerjakan di branch **`feature/category-administration`** lalu di-merge ke `main`; basis `main` sebelumnya: `f0147c5` (PR E5.5). UI polish dikerjakan di branch **`feature/ui-consistency-light-mode`** (belum di-merge ke `main`). E6.2 dikerjakan di branch **`feature/event-user-moderation`** di atas branch UI tersebut.
-- Langkah berikutnya: merge/review branch UI dan E6.2, lalu **E6.3–E6.6**.
+- Status terakhir: Epic **E0–E3 selesai**, **E4.1–E4.5 selesai**, **E5.1–E5.5 selesai**, **E6.1 category administration**, **E6.2 event/user moderation**, **E6.3 responsive/accessibility review**, dan **UI consistency + light mode**.
+- PR #9 (UI consistency) dan PR #10 (E6.2) sudah di-merge ke `main` (`5d93dc4`). Slice E6.3 dikerjakan di branch **`feature/responsive-accessibility-review`**.
+- Langkah berikutnya: merge E6.3 lalu **E6.4–E6.6**.
 - Dokumen produk tetap sumber kebenaran: `docs/PRD.md`, `docs/domain-rules.md`, `docs/database.md`, `docs/security.md`, `docs/testing.md`, `docs/architecture.md`, `docs/adr/*`.
 
 > Peringatan: `AGENTS.md` bagian "Baseline and framework quirks" sudah **stale** (menyebut SQLite, baseline merah, "No CI", "JS/JSX"). Kondisi nyata: PostgreSQL, baseline hijau, CI ada, frontend TypeScript. Jangan percaya klaim lama itu.
@@ -47,6 +47,7 @@ Arsitektur: modular monolith, Inertia sebagai transport (tanpa REST API terpisah
 - **E5.5 Event analytics** — `/organizer/events/{event}/analytics` menampilkan metrik per event dari data tersimpan (registrasi confirmed/cancelled, utilisasi kapasitas, jumlah tiket per status, total dan rate check-in) untuk owner/platform admin lewat `EventPolicy::viewAnalytics`; empty state dan progres kapasitas/check-in tersedia, tanpa token/hash QR atau `online_url`.
 - **E6.1 Category administration** – `/admin/categories` (index, create, edit, update) untuk platform admin: daftar kategori dengan jumlah event dan aktivitas terbaru, form dengan slug opsional yang dibuat unik otomatis, aktivasi/deaktivasi tanpa menghapus (event lama tetap tertaut), serta audit `activity_logs` untuk create/update dengan aktor dan metadata before/after. Kategori aktif tetap menjadi sumber filter publik dan form event organizer.
 - **E6.2 Event/user moderation** – `/admin/events` untuk platform admin: daftar event dengan organizer, jadwal, jumlah registrasi, filter pencarian/status, dan aktivitas pembatalan terbaru; cancel hanya untuk draft/published dengan alasan wajib (maks 500 karakter), event terminal ditolak, `published_at` dipertahankan, dan audit `event.cancelled` mencatat aktor, alasan, status sebelum/sesudah. `/admin/users` untuk platform admin: daftar akun dengan flag admin/organizer/unverified/suspended, filter pencarian/status, suspend dengan alasan wajib dan reinstate dengan audit `user.suspended`/`user.reinstated`; suspend/reinstate terhadap diri sendiri atau platform admin lain ditolak. Akun suspended ditolak saat login dan di-logout dari sesi aktif; reinstate memulihkan akses. Field moderasi tidak mass-assignable.
+- **E6.3 Responsive/accessibility review** – audit seluruh shell/halaman publik, auth, tiket, organizer, dan admin: kontras token AA di light/dark (`--subtle` light `#5b677a`, `--control-line` untuk border field/button/checkbox, hover primary dark `#5f5ff0`), skip target `main` fokusable + `scroll-padding-top`, header app sticky hanya `lg+`, input mobile 16px + `min-w-0`, `aria-describedby` search events, focus ring seragam untuk button/link, target 44px untuk link auth standalone, `autoFocus` hanya fine pointer (`lib/focus.ts`), dan inline form cancel/suspend mengelola fokus awal/Escape/return focus. Tanpa dependency atau browser E2E baru.
 
 ## 3. Lokasi file penting
 
@@ -197,13 +198,13 @@ Catatan: route organizer sengaja **tidak** dibatasi middleware role; otorisasi l
 ## 6. Frontend yang bisa dipakai ulang
 
 - Layout: `resources/js/layouts/AppLayout.tsx` (prop `title`, `children`; nav auth-aware; render `flash.success/error`; skip link), `AuthLayout.tsx`.
-- Primitif UI: `components/ui/{Alert,Badge,Button,Card,EmptyState,FormField,Input,Pagination,Select,StatCard,Textarea,ThemeToggle}.tsx`; helper kelas bersama di `lib/styles.ts`; tema di `lib/theme.ts` (`localStorage` key `eventra-theme`, fallback `prefers-color-scheme`, sinkron ke `data-theme` + `theme-color`).
+- Primitif UI: `components/ui/{Alert,Badge,Button,Card,EmptyState,FormField,Input,Pagination,Select,StatCard,Textarea,ThemeToggle}.tsx`; helper kelas bersama di `lib/styles.ts`; helper `isFinePointer()` di `lib/focus.ts`; tema di `lib/theme.ts` (`localStorage` key `eventra-theme`, fallback `prefers-color-scheme`, sinkron ke `data-theme` + `theme-color`).
 - Events: `components/events/{EventContextNav,EventForm,EventLifecycleActions,EventStatusBadge,PublicEventCard}.tsx`.
 - Lain: `components/EventraLogo.tsx` (`tone="auto"` mengikuti color scheme), `lib/cn.ts`, `types/index.ts` (semua tipe props Inertia ada di sini — tambahkan tipe baru di file ini).
 - Halaman: `pages/Home.tsx`, `pages/auth/*`, `pages/events/{Index,Show}.tsx`, `pages/organizer/*`, `pages/tickets/{Index,Show}.tsx`, `pages/admin/Dashboard.tsx`, `pages/admin/categories/{Index,Create,Edit}.tsx`, `pages/admin/events/Index.tsx`, `pages/admin/users/Index.tsx`, `pages/organizer/events/{Analytics,Participants,Staff,CheckIn}.tsx`.
 - Komponen admin: `components/admin/AdminNav.tsx`, `components/admin/CategoryForm.tsx`.
 
-Konvensi halaman: folder `resources/js/pages` **lowercase**; nama prop Inertia harus cocok dengan `Inertia::render('tickets/Index', [...])`. Komponen memakai default export. Styling Tailwind 4 memakai token CSS semantik di `resources/css/app.css`; light mode default dan dark mode memakai override `:root[data-theme='dark']`, diatur oleh `ThemeToggle` (tersedia di header publik, app, dan auth) dengan inisialisasi awal mengikuti `prefers-color-scheme`. Jangan menambah kelas `dark:` atau palet `slate`/`indigo` hard-coded baru di halaman. Komponen interaktif wajib punya `focus-visible` state dan target minimal 44px.
+Konvensi halaman: folder `resources/js/pages` **lowercase**; nama prop Inertia harus cocok dengan `Inertia::render('tickets/Index', [...])`. Komponen memakai default export. Styling Tailwind 4 memakai token CSS semantik di `resources/css/app.css`; light mode default dan dark mode memakai override `:root[data-theme='dark']`, diatur oleh `ThemeToggle` (tersedia di header publik, app, dan auth) dengan inisialisasi awal mengikuti `prefers-color-scheme`. Jangan menambah kelas `dark:` atau palet `slate`/`indigo` hard-coded baru di halaman. Komponen interaktif wajib punya `focus-visible` state dan target minimal 44px; form field/button/checkbox memakai border `--control-line` (bukan `--line-strong`); teks sekunder memakai `--muted`/`--subtle`; `autoFocus` hanya untuk primary input di fine-pointer (`isFinePointer()`); inline form wajib return focus ke pemicu saat ditutup.
 
 ## 7. Konvensi & keputusan arsitektur
 
@@ -237,10 +238,10 @@ Konvensi halaman: folder `resources/js/pages` **lowercase**; nama prop Inertia h
 
 ## 8. Keterbatasan & pekerjaan tersisa
 
-- **E4.1–E4.5, E5.1–E5.5, E6.1, dan E6.2 sudah ada** (check-in lengkap dengan audit, test outcome/otorisasi; dashboard organizer dengan metrics nyata; participant list/search per event dengan akses owner/admin; CSV export terotorisasi dengan data minimal; notifikasi konfirmasi registrasi queued dengan data aman; event analytics per event dengan akses owner/admin; category administration dengan audit log; event/user moderation dengan audit dan enforcement suspend). Berikutnya E6.3–E6.6.
+- **E4.1–E4.5, E5.1–E5.5, E6.1, E6.2, dan E6.3 sudah ada** (check-in lengkap dengan audit, test outcome/otorisasi; dashboard organizer dengan metrics nyata; participant list/search per event dengan akses owner/admin; CSV export terotorisasi dengan data minimal; notifikasi konfirmasi registrasi queued dengan data aman; event analytics per event dengan akses owner/admin; category administration dengan audit log; event/user moderation dengan audit dan enforcement suspend; responsive/accessibility review). Berikutnya E6.4–E6.6.
 - Rate limiting baru ada di `POST /organizer/events/{event}/check-in` (`throttle:60,1`); registrasi, login, halaman tiket, participant list, dan CSV export belum di-throttle.
 - Email tiket & notifikasi konfirmasi baru dikirim lewat queue; email verifikasi/reset tetap via Fortify. Pengiriman aktual bergantung pada queue worker dan konfigurasi mail.
-- Belum ada deployment, review aksesibilitas/keamanan (E6.3–E6.4), dan release checklist (E6.5–E6.6).
+- Belum ada deployment, review keamanan (E6.4), dan release checklist (E6.5–E6.6). E6.3 adalah review kode/statis; belum ada klik-through browser atau pengujian screen reader yang diklaim.
 - Test konkurensi (`tests/Feature/PostgresRegistrationConcurrencyTest.php` + fixture registrasi, `tests/Feature/PostgresCheckInConcurrencyTest.php` + `tests/Fixtures/check_in_ticket.php`) butuh PostgreSQL, `PHP_BINARY`, dan menambah ~5–10 detik per test; memakai `DatabaseTruncation` karena `RefreshDatabase` membungkus transaksi.
 - Tidak ada automated frontend test, ESLint, atau Prettier. Jangan klaim menjalankannya.
 - `tests/TestCase.php` tidak mengaktifkan `RefreshDatabase` global — trait dipilih per test.
@@ -250,7 +251,7 @@ Konvensi halaman: folder `resources/js/pages` **lowercase**; nama prop Inertia h
 ## 9. Untuk session berikutnya
 
 1. Baca `docs/backlog.md` untuk slice aktif, lalu `docs/PRD.md` FR-008/FR-009, `docs/security.md`, dan `docs/domain-rules.md` sebelum mendesain E5.5.
-2. E6.1 dan E6.2 sudah selesai; slice berikutnya E6.3–E6.6. Untuk perubahan moderasi, pertahankan pola controller tipis + Form Request + Policy/Gate, `AppLayout`, `AdminNav`, `Paginated<T>`, dan `ActivityLog` untuk audit aksi administratif.
+2. E6.1–E6.3 sudah selesai; slice berikutnya E6.4–E6.6. Untuk perubahan moderasi, pertahankan pola controller tipis + Form Request + Policy/Gate, `AppLayout`, `AdminNav`, `Paginated<T>`, dan `ActivityLog` untuk audit aksi administratif.
 3. Migration baru harus additive/reversible; **jangan edit migration yang sudah dijalankan**.
 4. Perintah penting:
    - `composer run dev` (serve + queue + vite)

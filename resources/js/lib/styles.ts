@@ -5,10 +5,10 @@ export const focusRingClassName =
 
 export function fieldClassName(invalid = false): string {
     return cn(
-        'block min-h-11 w-full rounded-lg border bg-surface px-3.5 py-2 text-sm text-ink shadow-xs transition-colors placeholder:text-subtle disabled:cursor-not-allowed disabled:bg-panel disabled:text-muted',
+        'block min-h-11 w-full min-w-0 rounded-lg border bg-surface px-3.5 py-2 text-base text-ink shadow-xs transition-colors placeholder:text-subtle sm:text-sm disabled:cursor-not-allowed disabled:bg-panel disabled:text-muted',
         invalid
             ? 'border-danger-ink focus:border-danger-ink focus:ring-2 focus:ring-danger-line focus:outline-none'
-            : 'border-line-strong hover:border-subtle focus:border-focus focus:ring-2 focus:ring-brand-line focus:outline-none',
+            : 'border-control-line hover:border-subtle focus:border-focus focus:ring-2 focus:ring-brand-line focus:outline-none',
     )
 }
 

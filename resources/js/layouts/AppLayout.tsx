@@ -55,7 +55,7 @@ export default function AppLayout({ title, children }: AppLayoutProps) {
                 Skip to main content
             </a>
 
-            <header className="sticky top-0 z-30 border-b border-line bg-surface/90 backdrop-blur">
+            <header className="border-b border-line bg-surface/90 backdrop-blur lg:sticky lg:top-0 lg:z-30">
                 <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 sm:px-6">
                     <Link
                         href="/"
@@ -142,7 +142,11 @@ export default function AppLayout({ title, children }: AppLayoutProps) {
                 </div>
             </header>
 
-            <main id="main-content" className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+            <main
+                id="main-content"
+                tabIndex={-1}
+                className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-10"
+            >
                 <h1 className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl">{title}</h1>
 
                 {flash.success && (

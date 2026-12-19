@@ -155,7 +155,7 @@ export default function Home() {
                 </div>
             )}
 
-            <main id="main-content" className="flex-1">
+            <main id="main-content" tabIndex={-1} className="flex-1">
                 <section className="mx-auto grid w-full max-w-6xl items-center gap-10 px-4 pb-16 pt-8 sm:px-6 sm:pt-12 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-16 lg:py-20">
                     <div>
                         <p className="text-sm font-semibold text-brand">Free QR ticketing</p>
