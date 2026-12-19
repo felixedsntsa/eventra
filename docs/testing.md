@@ -21,6 +21,7 @@
 - Registration success queues a confirmation notification with event-timezone details and a ticket link, without QR secrets or the online join URL; rejected registration sends none.
 - CSV export authorization, event scoping, search filtering, data minimization (no QR secrets), and spreadsheet formula neutralization.
 - Security review coverage: global security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy: no-referrer`) and `no-store, private` caching, login/account-registration/password-reset/event-registration rate limits, per-actor/event invalid check-in rate limiting, and repeated-abuse warning logging without raw codes.
+- Operational readiness coverage: `GET /up` reports `up` when PostgreSQL and cache respond, `schedule:list` includes queue monitoring and pruning tasks, `QueueBusy` events log warning context, and `RegistrationConfirmed` configures retries/backoff. No production deployment, backup, or restore was executed by the test suite.
 
 ## Database/concurrency tests
 - Run PostgreSQL-backed tests for capacity allocation under concurrent requests.
