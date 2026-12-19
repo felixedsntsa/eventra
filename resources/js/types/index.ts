@@ -142,7 +142,40 @@ export type AdminActivityEntry = {
     action: string
     action_label: string
     subject_label: string
+    detail?: string | null
     created_at_display: string | null
+}
+
+export type AdminEventSummary = {
+    id: number
+    title: string
+    slug: string
+    status: EventStatus
+    status_label: string
+    event_type: EventType
+    event_type_label: string
+    starts_at_display: string | null
+    timezone: string | null
+    organizer_name: string | null
+    organizer_email: string | null
+    registrations_count: number
+    confirmed_registrations_count: number
+    can_cancel: boolean
+}
+
+export type AdminUserSummary = {
+    id: number
+    name: string
+    email: string
+    email_verified: boolean
+    is_platform_admin: boolean
+    has_organizer_profile: boolean
+    is_suspended: boolean
+    suspended_at_display: string | null
+    suspension_reason: string | null
+    created_at_display: string | null
+    can_moderate: boolean
+    is_self: boolean
 }
 
 export type EventAnalytics = {

@@ -52,4 +52,15 @@ class UserFactory extends Factory
             'is_platform_admin' => true,
         ]);
     }
+
+    /**
+     * Indicate that the user account is suspended.
+     */
+    public function suspended(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'suspended_at' => now(),
+            'suspension_reason' => 'Policy violation',
+        ]);
+    }
 }

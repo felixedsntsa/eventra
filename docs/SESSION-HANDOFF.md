@@ -2,9 +2,9 @@
 
 Context untuk session OpenCode baru. Dokumen ini merangkum **apa yang sudah ada di repo**, bukan rencana. Baca ini dulu sebelum membuka file lain.
 
-- Status terakhir: Epic **E0–E3 selesai**, **E4.1–E4.5 selesai**, **E5.1–E5.5 selesai**, **E6.1 category administration**, dan **UI consistency + light mode**; suite **288 test / 1738 assertion lulus**.
-- Slice E6.1 dikerjakan di branch **`feature/category-administration`** lalu di-merge ke `main`; basis `main` sebelumnya: `f0147c5` (PR E5.5). UI polish dikerjakan di branch **`feature/ui-consistency-light-mode`**.
-- Langkah berikutnya: review/commit UI polish, lalu **E6.2 event/user moderation**, lalu E6.3–E6.6.
+- Status terakhir: Epic **E0–E3 selesai**, **E4.1–E4.5 selesai**, **E5.1–E5.5 selesai**, **E6.1 category administration**, **E6.2 event/user moderation**, dan **UI consistency + light mode**.
+- Slice E6.1 dikerjakan di branch **`feature/category-administration`** lalu di-merge ke `main`; basis `main` sebelumnya: `f0147c5` (PR E5.5). UI polish dikerjakan di branch **`feature/ui-consistency-light-mode`** (belum di-merge ke `main`). E6.2 dikerjakan di branch **`feature/event-user-moderation`** di atas branch UI tersebut.
+- Langkah berikutnya: merge/review branch UI dan E6.2, lalu **E6.3–E6.6**.
 - Dokumen produk tetap sumber kebenaran: `docs/PRD.md`, `docs/domain-rules.md`, `docs/database.md`, `docs/security.md`, `docs/testing.md`, `docs/architecture.md`, `docs/adr/*`.
 
 > Peringatan: `AGENTS.md` bagian "Baseline and framework quirks" sudah **stale** (menyebut SQLite, baseline merah, "No CI", "JS/JSX"). Kondisi nyata: PostgreSQL, baseline hijau, CI ada, frontend TypeScript. Jangan percaya klaim lama itu.
@@ -45,7 +45,8 @@ Arsitektur: modular monolith, Inertia sebagai transport (tanpa REST API terpisah
 - **E5.3 Authorized CSV export** — `/organizer/events/{event}/participants/export` mengunduh CSV event-scoped dengan filter pencarian yang sama, field aman, dan netralisasi formula spreadsheet.
 - **E5.4 Confirmation notification** — registrasi sukses mengantrekan `RegistrationConfirmed` setelah commit; email memuat waktu event dalam timezone event, lokasi atau label online, referensi tiket, dan tautan tiket, tanpa token/hash QR atau `online_url`. Registrasi yang ditolak tidak mengirim notifikasi.
 - **E5.5 Event analytics** — `/organizer/events/{event}/analytics` menampilkan metrik per event dari data tersimpan (registrasi confirmed/cancelled, utilisasi kapasitas, jumlah tiket per status, total dan rate check-in) untuk owner/platform admin lewat `EventPolicy::viewAnalytics`; empty state dan progres kapasitas/check-in tersedia, tanpa token/hash QR atau `online_url`.
-- **E6.1 Category administration** — `/admin/categories` (index, create, edit, update) untuk platform admin: daftar kategori dengan jumlah event dan aktivitas terbaru, form dengan slug opsional yang dibuat unik otomatis, aktivasi/deaktivasi tanpa menghapus (event lama tetap tertaut), serta audit `activity_logs` untuk create/update dengan aktor dan metadata before/after. Kategori aktif tetap menjadi sumber filter publik dan form event organizer.
+- **E6.1 Category administration** – `/admin/categories` (index, create, edit, update) untuk platform admin: daftar kategori dengan jumlah event dan aktivitas terbaru, form dengan slug opsional yang dibuat unik otomatis, aktivasi/deaktivasi tanpa menghapus (event lama tetap tertaut), serta audit `activity_logs` untuk create/update dengan aktor dan metadata before/after. Kategori aktif tetap menjadi sumber filter publik dan form event organizer.
+- **E6.2 Event/user moderation** – `/admin/events` untuk platform admin: daftar event dengan organizer, jadwal, jumlah registrasi, filter pencarian/status, dan aktivitas pembatalan terbaru; cancel hanya untuk draft/published dengan alasan wajib (maks 500 karakter), event terminal ditolak, `published_at` dipertahankan, dan audit `event.cancelled` mencatat aktor, alasan, status sebelum/sesudah. `/admin/users` untuk platform admin: daftar akun dengan flag admin/organizer/unverified/suspended, filter pencarian/status, suspend dengan alasan wajib dan reinstate dengan audit `user.suspended`/`user.reinstated`; suspend/reinstate terhadap diri sendiri atau platform admin lain ditolak. Akun suspended ditolak saat login dan di-logout dari sesi aktif; reinstate memulihkan akses. Field moderasi tidak mass-assignable.
 
 ## 3. Lokasi file penting
 
@@ -53,7 +54,11 @@ Arsitektur: modular monolith, Inertia sebagai transport (tanpa REST API terpisah
 - `app/Actions/Events/CreateEvent.php`, `UpdateEvent.php`, `PublishEvent.php`, `CancelEvent.php`
 - `app/Actions/Categories/CreateCategory.php`, `UpdateCategory.php` — transaksi create/update + audit `activity_logs`
 - `app/Http/Controllers/Organizer/EventController.php` (termasuk `EventAnalyticsController.php` untuk analytics per event)
-- `app/Http/Controllers/Admin/CategoryController.php` — index/create/store/edit/update kategori untuk platform admin
+- `app/Http/Controllers/Admin/CategoryController.php` – index/create/store/edit/update kategori untuk platform admin
+- `app/Http/Controllers/Admin/EventModerationController.php`, `app/Http/Controllers/Admin/UserModerationController.php` – moderasi event/user untuk platform admin
+- `app/Actions/Users/{SuspendUser,ReinstateUser}.php` – transaksi moderasi akun + audit `activity_logs`
+- `app/Actions/Fortify/EnsureAccountIsNotSuspended.php`, `app/Http/Middleware/EnsureAccountIsActive.php` – penolakan login dan invalidasi sesi akun suspended
+- `app/Policies/UserPolicy.php` – aturan suspend/reinstate (bukan diri sendiri/platform admin)
 - `app/Models/ActivityLog.php` — log aktivitas administratif (`actor_id`, `event_id`, `action`, `subject_type`, `subject_id`, `metadata`)
 - `app/Http/Requests/StoreEventRequest.php`, `UpdateEventRequest.php`, `Concerns/ValidatesEventInput.php`
 - `app/Policies/EventPolicy.php`
@@ -117,6 +122,7 @@ Semua timestamp `timestampTz`, disimpan UTC. Timezone event disimpan sebagai str
 | `2026_12_15_040112_create_event_staff_table.php` | `event_staff` |
 | `2026_12_15_042340_create_check_ins_table.php` | `check_ins` |
 | `2026_12_17_141721_create_activity_logs_table.php` | `activity_logs` |
+| `2026_12_19_024413_add_moderation_fields_to_users_table.php` | kolom `users.suspended_at`, `users.suspension_reason`, index `suspended_at` |
 
 **Relasi**
 - `users` 1–1 `organizer_profiles` (cascade delete), 1–N `registrations` (`attendee_id`)
@@ -146,7 +152,7 @@ Semua timestamp `timestampTz`, disimpan UTC. Timezone event disimpan sebagai str
 - `EventFactory`: `->published()`, `->online()`
 - `RegistrationFactory`: `->cancelled()`
 - `TicketFactory`: `->checkedIn()`, `->revoked()`
-- `UserFactory`: `->unverified()`, `->platformAdmin()`
+- `UserFactory`: `->unverified()`, `->platformAdmin()`, `->suspended()`
 - `CategoryFactory`, `OrganizerProfileFactory`, `EventStaffFactory`, `CheckInFactory` (`->manual()`)
 
 ## 5. Route (`routes/web.php` + Fortify)
@@ -178,6 +184,11 @@ Admin (gate `access-platform-admin`):
 - `GET /admin/categories` → `admin.categories.index`
 - `GET /admin/categories/create`, `POST /admin/categories` → `admin.categories.create|store`
 - `GET /admin/categories/{category}/edit`, `PUT /admin/categories/{category}` → `admin.categories.edit|update`
+- `GET /admin/events` -> `admin.events.index`
+- `POST /admin/events/{event}/cancel` -> `admin.events.cancel`
+- `GET /admin/users` -> `admin.users.index`
+- `POST /admin/users/{user}/suspend` -> `admin.users.suspend`
+- `POST /admin/users/{user}/reinstate` -> `admin.users.reinstate`
 
 Fortify (tanpa prefix, `config/fortify.php`): `/login`, `/logout`, `/register`, `/forgot-password`, `/reset-password/{token}`, `/email/verify`, `/email/verify/{id}/{hash}`, `/email/verification-notification`, `/user/confirm-password`, `/user/confirmed-password-status`. Hanya `registration`, `resetPasswords`, `emailVerification` aktif.
 
@@ -189,7 +200,7 @@ Catatan: route organizer sengaja **tidak** dibatasi middleware role; otorisasi l
 - Primitif UI: `components/ui/{Alert,Badge,Button,Card,EmptyState,FormField,Input,Pagination,Select,StatCard,Textarea,ThemeToggle}.tsx`; helper kelas bersama di `lib/styles.ts`; tema di `lib/theme.ts` (`localStorage` key `eventra-theme`, fallback `prefers-color-scheme`, sinkron ke `data-theme` + `theme-color`).
 - Events: `components/events/{EventContextNav,EventForm,EventLifecycleActions,EventStatusBadge,PublicEventCard}.tsx`.
 - Lain: `components/EventraLogo.tsx` (`tone="auto"` mengikuti color scheme), `lib/cn.ts`, `types/index.ts` (semua tipe props Inertia ada di sini — tambahkan tipe baru di file ini).
-- Halaman: `pages/Home.tsx`, `pages/auth/*`, `pages/events/{Index,Show}.tsx`, `pages/organizer/*`, `pages/tickets/{Index,Show}.tsx`, `pages/admin/Dashboard.tsx`, `pages/admin/categories/{Index,Create,Edit}.tsx`, `pages/organizer/events/{Analytics,Participants,Staff,CheckIn}.tsx`.
+- Halaman: `pages/Home.tsx`, `pages/auth/*`, `pages/events/{Index,Show}.tsx`, `pages/organizer/*`, `pages/tickets/{Index,Show}.tsx`, `pages/admin/Dashboard.tsx`, `pages/admin/categories/{Index,Create,Edit}.tsx`, `pages/admin/events/Index.tsx`, `pages/admin/users/Index.tsx`, `pages/organizer/events/{Analytics,Participants,Staff,CheckIn}.tsx`.
 - Komponen admin: `components/admin/AdminNav.tsx`, `components/admin/CategoryForm.tsx`.
 
 Konvensi halaman: folder `resources/js/pages` **lowercase**; nama prop Inertia harus cocok dengan `Inertia::render('tickets/Index', [...])`. Komponen memakai default export. Styling Tailwind 4 memakai token CSS semantik di `resources/css/app.css`; light mode default dan dark mode memakai override `:root[data-theme='dark']`, diatur oleh `ThemeToggle` (tersedia di header publik, app, dan auth) dengan inisialisasi awal mengikuti `prefers-color-scheme`. Jangan menambah kelas `dark:` atau palet `slate`/`indigo` hard-coded baru di halaman. Komponen interaktif wajib punya `focus-visible` state dan target minimal 44px.
@@ -221,14 +232,15 @@ Konvensi halaman: folder `resources/js/pages` **lowercase**; nama prop Inertia h
 - CSV participant export memakai `EventPolicy::viewParticipants`, query event yang sama, dan filter `q` yang sama; output streamed `text/csv; charset=UTF-8` dengan header aman, field tanpa token/hash QR atau `online_url`, timestamp timezone event, serta sel yang diawali `=`, `+`, `-`, `@`, tab, atau CR dinetralkan dengan apostrof di depan.
 - Event analytics: hanya owner event atau platform admin (`EventPolicy::viewAnalytics`); semua angka dihitung dari baris tersimpan yang di-scope ke `event_id` (registrasi confirmed/cancelled, kapasitas, status tiket, check-in), rate check-in = check-in / registrasi confirmed (`null` bila belum ada confirmed), utilisasi kapasitas `null` bila event tanpa kapasitas; payload tidak memuat token/hash QR atau `online_url`.
 - Category administration: hanya platform admin (middleware `access-platform-admin` + `StoreCategoryRequest`/`UpdateCategoryRequest::authorize`). Slug opsional; bila kosong dibuat dari nama dan diberi suffix unik saat bentrok, sedangkan update dengan slug kosong mempertahankan slug lama. Kategori tidak dihapus, hanya dinonaktifkan (`is_active=false`) sehingga event lama tetap tertaut; kategori nonaktif tidak muncul di filter publik maupun form event organizer. Setiap create/update menulis `activity_logs` (`category.created`/`category.updated`, aktor dari `auth()`, metadata before/after tanpa rahasia) dalam transaksi yang sama.
+- Moderation: hanya platform admin (middleware `access-platform-admin` + Policy/Form Request). Event moderation hanya membatalkan `draft`/`published` dengan alasan wajib (maks 500), menolak event terminal, mempertahankan `published_at`, dan menulis `event.cancelled` (aktor, alasan, status sebelum/sesudah) dalam transaksi; pembatalan organizer juga dicatat tanpa alasan. `UserPolicy` menolak suspend/reinstate diri sendiri atau platform admin lain; suspend/reinstate menulis `user.suspended`/`user.reinstated` dengan metadata aman. `users.suspended_at`/`suspension_reason` tidak mass-assignable. Login menolak akun suspended lewat pipeline Fortify (`EnsureAccountIsNotSuspended`), dan middleware web `EnsureAccountIsActive` me-logout serta menginvalidasi sesi akun suspended pada request berikutnya. Reinstate menghapus `suspended_at`/`suspension_reason` dan memulihkan login.
 - Notifikasi konfirmasi registrasi dikirim sebagai mail queued setelah transaksi registrasi commit. Email hanya memuat data event/tiket yang aman (waktu dalam timezone event, lokasi atau label online, `public_reference`, tautan wallet) dan tidak memuat token QR mentah, hash token, atau `online_url`. Registrasi yang gagal tidak mengirim notifikasi; wallet tetap menjadi sumber akses tiket jika email gagal.
 
 ## 8. Keterbatasan & pekerjaan tersisa
 
-- **E4.1–E4.5, E5.1–E5.5, dan E6.1 sudah ada** (check-in lengkap dengan audit, test outcome/otorisasi; dashboard organizer dengan metrics nyata; participant list/search per event dengan akses owner/admin; CSV export terotorisasi dengan data minimal; notifikasi konfirmasi registrasi queued dengan data aman; event analytics per event dengan akses owner/admin; category administration dengan audit log). Berikutnya E6.2 event/user moderation.
+- **E4.1–E4.5, E5.1–E5.5, E6.1, dan E6.2 sudah ada** (check-in lengkap dengan audit, test outcome/otorisasi; dashboard organizer dengan metrics nyata; participant list/search per event dengan akses owner/admin; CSV export terotorisasi dengan data minimal; notifikasi konfirmasi registrasi queued dengan data aman; event analytics per event dengan akses owner/admin; category administration dengan audit log; event/user moderation dengan audit dan enforcement suspend). Berikutnya E6.3–E6.6.
 - Rate limiting baru ada di `POST /organizer/events/{event}/check-in` (`throttle:60,1`); registrasi, login, halaman tiket, participant list, dan CSV export belum di-throttle.
 - Email tiket & notifikasi konfirmasi baru dikirim lewat queue; email verifikasi/reset tetap via Fortify. Pengiriman aktual bergantung pada queue worker dan konfigurasi mail.
-- Belum ada deployment, moderation event/user (E6.2), review aksesibilitas/keamanan (E6.3–E6.4), dan release checklist (E6.5–E6.6).
+- Belum ada deployment, review aksesibilitas/keamanan (E6.3–E6.4), dan release checklist (E6.5–E6.6).
 - Test konkurensi (`tests/Feature/PostgresRegistrationConcurrencyTest.php` + fixture registrasi, `tests/Feature/PostgresCheckInConcurrencyTest.php` + `tests/Fixtures/check_in_ticket.php`) butuh PostgreSQL, `PHP_BINARY`, dan menambah ~5–10 detik per test; memakai `DatabaseTruncation` karena `RefreshDatabase` membungkus transaksi.
 - Tidak ada automated frontend test, ESLint, atau Prettier. Jangan klaim menjalankannya.
 - `tests/TestCase.php` tidak mengaktifkan `RefreshDatabase` global — trait dipilih per test.
@@ -238,7 +250,7 @@ Konvensi halaman: folder `resources/js/pages` **lowercase**; nama prop Inertia h
 ## 9. Untuk session berikutnya
 
 1. Baca `docs/backlog.md` untuk slice aktif, lalu `docs/PRD.md` FR-008/FR-009, `docs/security.md`, dan `docs/domain-rules.md` sebelum mendesain E5.5.
-2. E6.1 sudah selesai; untuk E6.2 re-use pola controller tipis + Form Request + Policy/Gate, `AppLayout`, `AdminNav`, `Paginated<T>`, dan `ActivityLog` untuk audit aksi administratif.
+2. E6.1 dan E6.2 sudah selesai; slice berikutnya E6.3–E6.6. Untuk perubahan moderasi, pertahankan pola controller tipis + Form Request + Policy/Gate, `AppLayout`, `AdminNav`, `Paginated<T>`, dan `ActivityLog` untuk audit aksi administratif.
 3. Migration baru harus additive/reversible; **jangan edit migration yang sudah dijalankan**.
 4. Perintah penting:
    - `composer run dev` (serve + queue + vite)

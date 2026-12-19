@@ -37,6 +37,8 @@
 - Configure production error reporting without exposing stack traces to users.
 - Restrict admin account creation and protect privileged operations.
 - Record sensitive administrative actions in audit logs.
+- Enforce account suspension server-side at login and on active sessions; suspended accounts cannot authenticate or retain protected-page access.
+- Moderation actions require server-side policy checks, protect administrator accounts from suspension, and record actor, reason, and timestamps in `activity_logs` without secrets.
 - Define data retention and account deletion process before production launch.
 
 ## Admin bootstrap

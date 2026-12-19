@@ -4,7 +4,9 @@ import { focusRingClassName } from '../../lib/styles'
 
 const items = [
     { href: '/admin', label: 'Overview' },
+    { href: '/admin/events', label: 'Events' },
     { href: '/admin/categories', label: 'Categories' },
+    { href: '/admin/users', label: 'Users' },
 ]
 
 export default function AdminNav() {

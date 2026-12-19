@@ -10,9 +10,11 @@
 
 ## 2. Core entities
 ### users
-`id`, `name`, `email`, `password`, `email_verified_at`, `is_platform_admin` (default false), timestamps.
-Email is stored lowercase and protected by a unique index on `lower(email)`. `is_platform_admin`
-is not mass-assignable; see ADR 0005.
+`id`, `name`, `email`, `password`, `email_verified_at`, `is_platform_admin` (default false), `suspended_at` nullable, `suspension_reason` nullable, timestamps.
+Email is stored lowercase and protected by a unique index on `lower(email)`. `is_platform_admin`,
+`suspended_at`, and `suspension_reason` are not mass-assignable; see ADR 0005. `suspended_at` is
+indexed for moderation listing/filtering. A non-null `suspended_at` marks the account as suspended
+and blocks authentication and active sessions until an administrator reinstates it.
 
 ### organizer_profiles
 `id`, `user_id` (unique FK), `display_name`, `description` nullable, `logo_path` nullable, timestamps.
@@ -47,6 +49,9 @@ Unique ticket_id guarantees at most one successful check-in record.
 ### activity_logs
 `id`, `actor_id` FK nullable, `event_id` FK nullable, `action`, `subject_type`, `subject_id`, `metadata` JSONB nullable, `created_at`.
 Do not store passwords, raw QR tokens, access tokens, or unnecessary personal data.
+Category administration writes `category.created`/`category.updated`; event cancellation writes `event.cancelled`
+(with `reason` only for moderation cancellations); user moderation writes `user.suspended`/`user.reinstated`
+with safe reason and timestamp metadata.
 
 ## 3. Relationships
 - User has one organizer profile (MVP assumption).
