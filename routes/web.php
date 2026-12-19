@@ -24,7 +24,9 @@ Route::get('/events', [PublicEventController::class, 'index'])->name('events.ind
 Route::get('/events/{event:slug}', [PublicEventController::class, 'show'])->name('events.show');
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::post('/events/{event:slug}/register', [PublicRegistrationController::class, 'store'])->name('events.register');
+    Route::post('/events/{event:slug}/register', [PublicRegistrationController::class, 'store'])
+        ->middleware('throttle:event-registration')
+        ->name('events.register');
 
     Route::get('/my/tickets', [AttendeeTicketController::class, 'index'])->name('tickets.index');
     Route::get('/my/tickets/{ticket:public_reference}', [AttendeeTicketController::class, 'show'])->name('tickets.show');

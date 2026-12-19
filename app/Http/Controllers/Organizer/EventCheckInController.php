@@ -14,11 +14,17 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class EventCheckInController extends Controller
 {
+    private const INVALID_SCAN_LIMIT = 10;
+
+    private const INVALID_SCAN_DECAY_SECONDS = 60;
+
     /**
      * Show the check-in console for an event.
      */
@@ -46,7 +52,27 @@ class EventCheckInController extends Controller
 
         abort_if($actor === null, 403);
 
+        $invalidScanKey = "ticket-scan-invalid:{$event->id}:{$actor->getAuthIdentifier()}";
+
+        if (RateLimiter::tooManyAttempts($invalidScanKey, self::INVALID_SCAN_LIMIT)) {
+            abort(429, 'Too many invalid ticket scans.', [
+                'Retry-After' => (string) RateLimiter::availableIn($invalidScanKey),
+            ]);
+        }
+
         $result = $checkInTicket->handle($event, $actor, $request->validated('code'));
+
+        if (in_array($result['outcome'], [TicketVerificationOutcome::Invalid, TicketVerificationOutcome::WrongEvent], true)) {
+            RateLimiter::hit($invalidScanKey, self::INVALID_SCAN_DECAY_SECONDS);
+
+            if (RateLimiter::tooManyAttempts($invalidScanKey, self::INVALID_SCAN_LIMIT)) {
+                Log::warning('Repeated invalid ticket scans.', [
+                    'actor_id' => $actor->getAuthIdentifier(),
+                    'event_id' => $event->id,
+                    'outcome' => $result['outcome']->value,
+                ]);
+            }
+        }
 
         return to_route('organizer.events.check-in.index', $event)
             ->with('check_in_result', $this->resultPayload($event, $result));
