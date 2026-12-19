@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\EventStatus;
+use App\Models\ActivityLog;
 use App\Models\Event;
 use App\Models\OrganizerProfile;
 use App\Models\User;
@@ -196,6 +197,30 @@ class EventLifecycleTest extends TestCase
 
         $this->assertSame(EventStatus::Cancelled, $event->status);
         $this->assertNull($event->published_at);
+    }
+
+    public function test_organizer_cancellation_records_the_actor_in_the_activity_log(): void
+    {
+        $user = $this->organizer();
+        $event = Event::factory()
+            ->published()
+            ->for($user->organizerProfile, 'organizerProfile')
+            ->create();
+
+        $this->actingAs($user)
+            ->post("/organizer/events/{$event->id}/cancel")
+            ->assertRedirect('/organizer/events');
+
+        $log = ActivityLog::query()->sole();
+
+        $this->assertSame($user->id, $log->actor_id);
+        $this->assertSame($event->id, $log->event_id);
+        $this->assertSame('event.cancelled', $log->action);
+        $this->assertSame(Event::class, $log->subject_type);
+        $this->assertSame($event->id, $log->subject_id);
+        $this->assertSame('published', $log->metadata['previous_status']);
+        $this->assertSame('cancelled', $log->metadata['status']);
+        $this->assertArrayNotHasKey('reason', $log->metadata);
     }
 
     public function test_a_cancelled_event_cannot_be_cancelled_again(): void

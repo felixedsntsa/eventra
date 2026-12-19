@@ -113,11 +113,11 @@ class EventController extends Controller
     /**
      * Cancel a draft or published event.
      */
-    public function cancel(Event $event, CancelEvent $cancelEvent): RedirectResponse
+    public function cancel(Request $request, Event $event, CancelEvent $cancelEvent): RedirectResponse
     {
         Gate::authorize('cancel', $event);
 
-        $cancelEvent->handle($event);
+        $cancelEvent->handle($event, $request->user());
 
         return to_route('organizer.events.index')
             ->with('success', 'Event cancelled.');

@@ -41,6 +41,13 @@
 - Wrong-event, invalid, revoked, and cancelled ticket states are rejected.
 - Store actor and timestamp for every successful check-in.
 
+## Moderation
+- Platform administrators can review events and users and take moderation actions; these privileges are enforced server-side via policy/gate checks, not UI visibility.
+- Event moderation can cancel only `draft` or `published` events with a required reason (max 500 characters). `completed` and already-`cancelled` events are terminal and cannot be moderated.
+- A moderation cancellation preserves `published_at`, sets `cancelled_at`, and writes an `event.cancelled` audit log with actor, reason, previous status, and resulting status. Organizer-initiated cancellations also record an `event.cancelled` audit log with actor and status metadata, without a moderation reason.
+- A suspended account (`suspended_at` non-null) cannot sign in and is logged out on its next request; reinstate clears `suspended_at` and `suspension_reason` and restores access.
+- Platform administrators cannot suspend or reinstate themselves or another platform administrator through moderation. Suspension requires a reason (max 500 characters); suspension and reinstatement write audited `activity_logs` entries with safe metadata.
+
 ## Authorization
 - Organizer can access only owned/assigned organizer resources.
 - Event staff can access only explicitly assigned event check-in operations.

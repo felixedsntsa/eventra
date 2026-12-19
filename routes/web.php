@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\EventModerationController as AdminEventModerationController;
+use App\Http\Controllers\Admin\UserModerationController as AdminUserModerationController;
 use App\Http\Controllers\Attendee\TicketController as AttendeeTicketController;
 use App\Http\Controllers\Organizer\DashboardController as OrganizerDashboardController;
 use App\Http\Controllers\Organizer\EventAnalyticsController as OrganizerEventAnalyticsController;
@@ -75,4 +77,11 @@ Route::middleware(['auth', 'verified', 'can:access-platform-admin'])
         Route::post('/categories', [AdminCategoryController::class, 'store'])->name('categories.store');
         Route::get('/categories/{category}/edit', [AdminCategoryController::class, 'edit'])->name('categories.edit');
         Route::put('/categories/{category}', [AdminCategoryController::class, 'update'])->name('categories.update');
+
+        Route::get('/events', [AdminEventModerationController::class, 'index'])->name('events.index');
+        Route::post('/events/{event}/cancel', [AdminEventModerationController::class, 'cancel'])->name('events.cancel');
+
+        Route::get('/users', [AdminUserModerationController::class, 'index'])->name('users.index');
+        Route::post('/users/{user}/suspend', [AdminUserModerationController::class, 'suspend'])->name('users.suspend');
+        Route::post('/users/{user}/reinstate', [AdminUserModerationController::class, 'reinstate'])->name('users.reinstate');
     });

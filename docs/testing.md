@@ -15,6 +15,9 @@
 - Check-in valid/invalid/revoked/wrong-event/duplicate cases.
 - Admin-only category and moderation actions.
 - Platform admin category management lists categories with event counts and recent audit activity, creates/updates with validated unique slugs, preserves event links through deactivation, and writes `activity_logs` entries; non-admin users, guests, and unverified admins are denied.
+- Event moderation lists/filters events with organizer and registration data, cancels draft/published events only with a required reason and `event.cancelled` audit metadata, rejects terminal events and unknown IDs, and denies guests, unverified admins, and non-admin users.
+- User moderation lists/filters accounts with role/verification/organizer/suspension flags, suspends with a required reason and audit log, reinstates suspended accounts with previous-state audit metadata, protects self/other platform admins, denies non-admins/guests/unverified admins, returns 404 for unknown users, and keeps moderation fields non-mass-assignable.
+- Suspended accounts cannot authenticate with valid credentials, are logged out on the next request with an active session, cannot use protected pages, and can authenticate again after reinstatement.
 - Registration success queues a confirmation notification with event-timezone details and a ticket link, without QR secrets or the online join URL; rejected registration sends none.
 - CSV export authorization, event scoping, search filtering, data minimization (no QR secrets), and spreadsheet formula neutralization.
 
