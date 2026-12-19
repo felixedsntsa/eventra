@@ -10,8 +10,12 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Illuminate\Queue\Attributes\Backoff;
+use Illuminate\Queue\Attributes\Tries;
 use Illuminate\Support\Carbon;
 
+#[Tries(3)]
+#[Backoff([60, 300])]
 class RegistrationConfirmed extends Notification implements ShouldQueue
 {
     use Queueable;

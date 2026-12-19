@@ -8,6 +8,7 @@
   - Implemented: login (`5/min` per email + IP), account registration (`5/min` per IP), forgot/reset password (`5/min` per email + IP; separate buckets for request and submit), event registration (`10/min` per authenticated user), and check-in posts (`60/min` per user).
   - Ticket validation also allows only `10` invalid or wrong-event scans per minute per actor + event, returning `429` after the limit.
 - Production session defaults: `SESSION_SECURE_COOKIE` defaults to true when `APP_URL` is HTTPS; `SESSION_HTTP_ONLY=true` and `SESSION_SAME_SITE=lax` remain the defaults. Production must use `APP_ENV=production`, `APP_DEBUG=false`, HTTPS, and `SESSION_SECURE_COOKIE=true`.
+- Only trust reverse-proxy addresses listed in `TRUSTED_PROXIES` (parsed via `config/trustedproxy.php`); leave it empty when directly exposed and never use `*` on shared infrastructure so forwarded headers cannot be spoofed.
 
 ## Authorization
 - Use Policies/Gates for event, registration, ticket, and check-in resources.
