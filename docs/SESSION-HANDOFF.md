@@ -2,9 +2,9 @@
 
 Context untuk session OpenCode baru. Dokumen ini merangkum **apa yang sudah ada di repo**, bukan rencana. Baca ini dulu sebelum membuka file lain.
 
-- Status terakhir: Epic **E0–E3 selesai**, **E4.1–E4.5 selesai**, **E5.1–E5.5 selesai**, **E6.1 category administration**, **E6.2 event/user moderation**, **E6.3 responsive/accessibility review**, dan **UI consistency + light mode**.
-- PR #9 (UI consistency) dan PR #10 (E6.2) sudah di-merge ke `main` (`5d93dc4`). Slice E6.3 dikerjakan di branch **`feature/responsive-accessibility-review`**.
-- Langkah berikutnya: merge E6.3 lalu **E6.4–E6.6**.
+- Status terakhir: Epic **E0–E3 selesai**, **E4.1–E4.5 selesai**, **E5.1–E5.5 selesai**, **E6.1 category administration**, **E6.2 event/user moderation**, **E6.3 responsive/accessibility review**, **E6.4 security review**, dan **UI consistency + light mode**.
+- PR #9 (UI consistency), PR #10 (E6.2), dan PR #11 (E6.3) sudah di-merge ke `main` (`60c11f3`). Slice E6.4 dikerjakan di branch **`feature/security-review`**.
+- Langkah berikutnya: merge E6.4 lalu **E6.5–E6.6**.
 - Dokumen produk tetap sumber kebenaran: `docs/PRD.md`, `docs/domain-rules.md`, `docs/database.md`, `docs/security.md`, `docs/testing.md`, `docs/architecture.md`, `docs/adr/*`.
 
 > Peringatan: `AGENTS.md` bagian "Baseline and framework quirks" sudah **stale** (menyebut SQLite, baseline merah, "No CI", "JS/JSX"). Kondisi nyata: PostgreSQL, baseline hijau, CI ada, frontend TypeScript. Jangan percaya klaim lama itu.
@@ -49,6 +49,8 @@ Arsitektur: modular monolith, Inertia sebagai transport (tanpa REST API terpisah
 - **E6.2 Event/user moderation** – `/admin/events` untuk platform admin: daftar event dengan organizer, jadwal, jumlah registrasi, filter pencarian/status, dan aktivitas pembatalan terbaru; cancel hanya untuk draft/published dengan alasan wajib (maks 500 karakter), event terminal ditolak, `published_at` dipertahankan, dan audit `event.cancelled` mencatat aktor, alasan, status sebelum/sesudah. `/admin/users` untuk platform admin: daftar akun dengan flag admin/organizer/unverified/suspended, filter pencarian/status, suspend dengan alasan wajib dan reinstate dengan audit `user.suspended`/`user.reinstated`; suspend/reinstate terhadap diri sendiri atau platform admin lain ditolak. Akun suspended ditolak saat login dan di-logout dari sesi aktif; reinstate memulihkan akses. Field moderasi tidak mass-assignable.
 - **E6.3 Responsive/accessibility review** – audit seluruh shell/halaman publik, auth, tiket, organizer, dan admin: kontras token AA di light/dark (`--subtle` light `#5b677a`, `--control-line` untuk border field/button/checkbox, hover primary dark `#5f5ff0`), skip target `main` fokusable + `scroll-padding-top`, header app sticky hanya `lg+`, input mobile 16px + `min-w-0`, `aria-describedby` search events, focus ring seragam untuk button/link, target 44px untuk link auth standalone, `autoFocus` hanya fine pointer (`lib/focus.ts`), dan inline form cancel/suspend mengelola fokus awal/Escape/return focus. Tanpa dependency atau browser E2E baru.
 
+- **E6.4 Security review** — middleware global `SecurityHeaders` (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store, private`); rate limit login, registrasi akun, forgot/reset password, registrasi event, dan validasi check-in (invalid/wrong-event 10/menit per aktor+event + warning log tanpa kode/token); sesi `secure` default mengikuti `APP_URL` HTTPS; dokumentasi flag produksi, retensi/penghapusan akun, dan keterbatasan upload. `SecurityReviewTest` mencakup header, throttling, dan log abuse.
+
 ## 3. Lokasi file penting
 
 ### Events
@@ -92,6 +94,13 @@ Arsitektur: modular monolith, Inertia sebagai transport (tanpa REST API terpisah
 - `app/Enums/TicketVerificationOutcome.php`, `app/Enums/CheckInMethod.php`
 - `app/Models/CheckIn.php`
 - `tests/Fixtures/check_in_ticket.php`, `tests/Feature/PostgresCheckInConcurrencyTest.php`, `tests/Feature/CheckInPageTest.php`, `tests/Feature/CheckInOutcomeTest.php`, `tests/Feature/CheckInAuthorizationTest.php`
+
+### Security
+- `app/Http/Middleware/SecurityHeaders.php` — header keamanan global + `no-store, private`
+- `app/Http/Middleware/ThrottleAuthRequests.php` — rate limit Fortify register/forgot/reset via named limiter
+- `app/Providers/FortifyServiceProvider.php`, `app/Providers/AppServiceProvider.php` — definisi limiter (`login`, `register`, `password-reset-request`, `password-reset`, `event-registration`)
+- `config/session.php`, `.env.example` — default cookie `secure` untuk HTTPS + catatan konfigurasi produksi
+- `tests/Feature/SecurityReviewTest.php` — test header keamanan, rate limit, dan log abuse
 
 ### Identity & organizer
 - `app/Actions/Fortify/{CreateNewUser,ResetUserPassword,PasswordValidationRules}.php`
@@ -178,7 +187,7 @@ Organizer:
 - `GET /organizer/events/{event}/participants/export` → `organizer.events.participants.export` (`?q=`; CSV download, otorisasi dan scoping sama)
 - `GET|POST /organizer/events/{event}/staff` → `organizer.events.staff.index|store`
 - `DELETE /organizer/events/{event}/staff/{eventStaff}` → `organizer.events.staff.destroy`
-- `GET|POST /organizer/events/{event}/check-in` → `organizer.events.check-in.index|store` (POST di-throttle `60,1`)
+- `GET|POST /organizer/events/{event}/check-in` → `organizer.events.check-in.index|store` (POST di-throttle `60,1` + batas invalid scan `10/menit` per aktor+event)
 
 Admin (gate `access-platform-admin`):
 - `GET /admin` → `admin.dashboard`
@@ -238,10 +247,10 @@ Konvensi halaman: folder `resources/js/pages` **lowercase**; nama prop Inertia h
 
 ## 8. Keterbatasan & pekerjaan tersisa
 
-- **E4.1–E4.5, E5.1–E5.5, E6.1, E6.2, dan E6.3 sudah ada** (check-in lengkap dengan audit, test outcome/otorisasi; dashboard organizer dengan metrics nyata; participant list/search per event dengan akses owner/admin; CSV export terotorisasi dengan data minimal; notifikasi konfirmasi registrasi queued dengan data aman; event analytics per event dengan akses owner/admin; category administration dengan audit log; event/user moderation dengan audit dan enforcement suspend; responsive/accessibility review). Berikutnya E6.4–E6.6.
-- Rate limiting baru ada di `POST /organizer/events/{event}/check-in` (`throttle:60,1`); registrasi, login, halaman tiket, participant list, dan CSV export belum di-throttle.
+- **E4.1–E4.5, E5.1–E5.5, E6.1, E6.2, E6.3, dan E6.4 sudah ada** (check-in lengkap dengan audit, test outcome/otorisasi; dashboard organizer dengan metrics nyata; participant list/search per event dengan akses owner/admin; CSV export terotorisasi dengan data minimal; notifikasi konfirmasi registrasi queued dengan data aman; event analytics per event dengan akses owner/admin; category administration dengan audit log; event/user moderation dengan audit dan enforcement suspend; responsive/accessibility review; security review). Berikutnya E6.5–E6.6.
+- Rate limiting: login, registrasi akun, forgot/reset password, registrasi event, dan check-in sudah di-throttle; invalid scan check-in dibatasi per aktor+event. Halaman tiket, participant list, dan CSV export (read-only) belum di-throttle.
 - Email tiket & notifikasi konfirmasi baru dikirim lewat queue; email verifikasi/reset tetap via Fortify. Pengiriman aktual bergantung pada queue worker dan konfigurasi mail.
-- Belum ada deployment, review keamanan (E6.4), dan release checklist (E6.5–E6.6). E6.3 adalah review kode/statis; belum ada klik-through browser atau pengujian screen reader yang diklaim.
+- Belum ada deployment (E6.5) dan release checklist (E6.6). E6.4 adalah security review kode/konfigurasi + test, belum ada audit penetrasi eksternal; E6.3 adalah review kode/statis, belum ada klik-through browser atau pengujian screen reader yang diklaim. Data retention/account deletion dan upload validation tetap prasyarat sebelum produksi/fitur upload.
 - Test konkurensi (`tests/Feature/PostgresRegistrationConcurrencyTest.php` + fixture registrasi, `tests/Feature/PostgresCheckInConcurrencyTest.php` + `tests/Fixtures/check_in_ticket.php`) butuh PostgreSQL, `PHP_BINARY`, dan menambah ~5–10 detik per test; memakai `DatabaseTruncation` karena `RefreshDatabase` membungkus transaksi.
 - Tidak ada automated frontend test, ESLint, atau Prettier. Jangan klaim menjalankannya.
 - `tests/TestCase.php` tidak mengaktifkan `RefreshDatabase` global — trait dipilih per test.
@@ -250,8 +259,8 @@ Konvensi halaman: folder `resources/js/pages` **lowercase**; nama prop Inertia h
 
 ## 9. Untuk session berikutnya
 
-1. Baca `docs/backlog.md` untuk slice aktif, lalu `docs/PRD.md` FR-008/FR-009, `docs/security.md`, dan `docs/domain-rules.md` sebelum mendesain E5.5.
-2. E6.1–E6.3 sudah selesai; slice berikutnya E6.4–E6.6. Untuk perubahan moderasi, pertahankan pola controller tipis + Form Request + Policy/Gate, `AppLayout`, `AdminNav`, `Paginated<T>`, dan `ActivityLog` untuk audit aksi administratif.
+1. Baca `docs/backlog.md` untuk slice aktif, lalu `docs/deployment.md`, `docs/security.md`, `docs/architecture.md`, dan `docs/PRD.md` sebelum mengerjakan E6.5.
+2. E6.1–E6.4 sudah selesai; slice berikutnya E6.5–E6.6. Pertahankan pola controller tipis + Form Request + Policy/Gate, dan jangan klaim deployment/backup/verified restore sebelum benar-benar dijalankan.
 3. Migration baru harus additive/reversible; **jangan edit migration yang sudah dijalankan**.
 4. Perintah penting:
    - `composer run dev` (serve + queue + vite)

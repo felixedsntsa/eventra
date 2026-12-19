@@ -23,8 +23,9 @@ Do not copy secrets into AI prompts or issue descriptions.
 - [ ] Frontend production build succeeds.
 - [ ] Tests and static checks pass.
 - [ ] Migrations reviewed and backed up.
-- [ ] Production APP_DEBUG disabled.
-- [ ] HTTPS and secure cookies configured.
+- [ ] Production APP_ENV=production and APP_DEBUG=false.
+- [ ] HTTPS and secure cookies configured (`SESSION_SECURE_COOKIE=true`).
+- [ ] Data retention and account deletion procedure approved.
 - [ ] Queue worker and scheduler configured.
 - [ ] Storage permissions and persistence verified.
 - [ ] PostgreSQL backup and restore procedure tested.
