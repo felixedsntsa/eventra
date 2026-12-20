@@ -48,11 +48,15 @@
 - No automated frontend test runner, browser E2E, ESLint, or Prettier is installed. The responsive/accessibility review (E6.3) is a code-level audit plus contrast calculation, `npm run typecheck`, and `npm run build`; manual browser click-through and screen-reader checks are not implied and must be reported separately if performed.
 
 ## End-to-end tests
-- Organizer creates and publishes event.
-- Attendee registers and retrieves ticket.
-- Staff checks in ticket.
-- Second scan is rejected as already checked in.
-- Unauthorized user cannot access organizer/staff resources.
+Automated HTTP-level acceptance coverage lives in `tests/Feature/AcceptanceJourneyTest.php` (PHPUnit with Laravel's HTTP test client; this is not a browser E2E runner):
+- Organizer creates and publishes an event through `/organizer/events`, and the published detail is publicly reachable.
+- The owning organizer assigns event staff through `/organizer/events/{event}/staff`.
+- A verified attendee registers through `/events/{slug}/register`, receives one valid ticket, and sees only safe wallet/detail props (rendered QR data URI; no raw token or token hash).
+- Staff assigned to the event checks in with the QR token; the audit row records the actor, event, ticket, and method.
+- A second scan returns `already_checked_in`, keeps one `check_ins` row, and the check-in console shows the duplicate result.
+- Unauthorized and IDOR cases are denied: another organizer (editor, update, publish, cancel, staff, participants, export, analytics, check-in), assigned staff beyond check-in (editor, update, cancel, staff, participants, export, analytics), staff assigned to a different event, another attendee viewing a ticket, attendees on organizer/admin routes, and guest/unverified redirects.
+
+Verified locally on 2026-12-20 (PostgreSQL test database): `php artisan test --compact tests/Feature/AcceptanceJourneyTest.php` passed 3 tests with 248 assertions; full suite `php artisan test --compact` passed 327 tests with 2517 assertions. CI runs the full suite on PostgreSQL 17. No browser click-through, screen-reader test, or standalone E2E runner was executed.
 
 ## Quality gates
 - Run formatter.
