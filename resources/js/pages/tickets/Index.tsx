@@ -107,6 +107,9 @@ export default function Index({ tickets, filter, counts }: IndexProps) {
                                                 <Badge tone={STATUS_TONES[ticket.ticket_status]}>
                                                     {ticket.ticket_status_label}
                                                 </Badge>
+                                                {ticket.event_status === 'cancelled' && (
+                                                    <Badge tone="danger">Event cancelled</Badge>
+                                                )}
                                             </div>
 
                                             <p className="mt-2 text-sm text-muted">

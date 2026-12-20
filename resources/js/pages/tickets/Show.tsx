@@ -27,6 +27,7 @@ export default function Show({ ticket }: ShowProps) {
             <div className="space-y-8">
                 <div className="flex flex-wrap items-center gap-2">
                     <Badge tone={STATUS_TONES[ticket.status]}>{ticket.status_label}</Badge>
+                    {event.status === 'cancelled' && <Badge tone="danger">Event cancelled</Badge>}
                     <Badge tone="neutral">{event.event_type === 'online' ? 'Online' : 'In person'}</Badge>
                 </div>
 

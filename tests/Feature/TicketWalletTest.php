@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\EventStatus;
 use App\Enums\TicketStatus;
 use App\Models\Event;
 use App\Models\Registration;
@@ -110,6 +111,35 @@ class TicketWalletTest extends TestCase
                 ->where('ticket.event.title', $ticket->registration->event->title)
                 ->where('ticket.qr_data_uri', fn (string $value): bool => str_starts_with($value, 'data:image/svg+xml;base64,'))
                 ->missing('ticket.qr_token_hash')
+            );
+    }
+
+    public function test_cancelled_events_are_marked_in_the_wallet_and_ticket_detail(): void
+    {
+        $attendee = User::factory()->create();
+        $ticket = $this->ticketFor($attendee);
+        $event = $ticket->registration->event;
+        $event->forceFill([
+            'status' => EventStatus::Cancelled,
+            'cancelled_at' => now(),
+        ])->save();
+
+        $this->actingAs($attendee)
+            ->get('/my/tickets')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('tickets.data', 1)
+                ->where('tickets.data.0.reference', $ticket->public_reference)
+                ->where('tickets.data.0.event_status', EventStatus::Cancelled->value)
+                ->where('tickets.data.0.event_status_label', 'Cancelled')
+            );
+
+        $this->actingAs($attendee)
+            ->get("/my/tickets/{$ticket->public_reference}")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('ticket.event.status', EventStatus::Cancelled->value)
+                ->where('ticket.event.status_label', 'Cancelled')
             );
     }
 

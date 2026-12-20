@@ -29,7 +29,7 @@ class TicketController extends Controller
 
         $tickets = $this->attendeeRegistrations($attendee, $filter)
             ->with([
-                'event:id,title,slug,starts_at,ends_at,timezone,event_type,venue_name',
+                'event:id,title,slug,starts_at,ends_at,timezone,event_type,venue_name,status',
                 'ticket:id,registration_id,public_reference,status,issued_at',
             ])
             ->orderBy(
@@ -74,6 +74,8 @@ class TicketController extends Controller
                 'event' => [
                     'title' => $event->title,
                     'slug' => $event->slug,
+                    'status' => $event->status->value,
+                    'status_label' => $event->status->label(),
                     'starts_at_display' => $this->displayDateTime($event->starts_at, $timezone),
                     'ends_at_display' => $this->displayDateTime($event->ends_at, $timezone),
                     'timezone' => $event->timezone,
@@ -112,6 +114,8 @@ class TicketController extends Controller
             'reference' => $ticket->public_reference,
             'event_title' => $event->title,
             'event_slug' => $event->slug,
+            'event_status' => $event->status->value,
+            'event_status_label' => $event->status->label(),
             'starts_at_display' => $this->displayDateTime($event->starts_at, $timezone),
             'timezone' => $event->timezone,
             'venue' => $event->event_type === EventType::InPerson ? $event->venue_name : 'Online',

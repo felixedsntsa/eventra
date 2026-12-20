@@ -229,6 +229,8 @@ export type AttendeeTicketSummary = {
     reference: string
     event_title: string
     event_slug: string
+    event_status: EventStatus
+    event_status_label: string
     starts_at_display: string | null
     timezone: string | null
     venue: string | null
@@ -247,6 +249,8 @@ export type AttendeeTicketDetail = {
     event: {
         title: string
         slug: string
+        status: EventStatus
+        status_label: string
         starts_at_display: string | null
         ends_at_display: string | null
         timezone: string | null
