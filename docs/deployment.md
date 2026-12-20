@@ -90,20 +90,28 @@ Alternatively run `php artisan schedule:work` under Supervisor. Verify tasks wit
 - Rollback steps: `php artisan down`, restore the previous code/build artifact, rerun `composer install --no-dev --optimize-autoloader`, `npm ci && npm run build` (or restore the previous build), `php artisan optimize`, `php artisan queue:restart`, verify `/up`, then `php artisan up`. Restore the database from backup only if the release changed data incompatibly, with human approval.
 
 ## Release checklist
-- [ ] Dependencies installed from lockfiles.
-- [ ] Frontend production build succeeds.
-- [ ] Tests and static checks pass.
-- [ ] Migrations reviewed and backed up.
-- [ ] Production APP_ENV=production and APP_DEBUG=false.
-- [ ] HTTPS and secure cookies configured (`SESSION_SECURE_COOKIE=true`).
-- [ ] `TRUSTED_PROXIES` configured for the production reverse proxy (or intentionally empty).
-- [ ] Data retention and account deletion procedure approved.
-- [ ] Queue worker and scheduler configured.
-- [ ] Monitoring/health checks configured (`/up`, queue backlog, failed jobs, logs).
-- [ ] Storage permissions and persistence verified.
-- [ ] PostgreSQL backup schedule configured and restore procedure tested.
-- [ ] Health/smoke tests pass.
-- [ ] Rollback procedure documented and confirmed.
+Status basis (2026-12-20): verified locally and by CI run #55 (PR #16). Production-only items stay unchecked until a human performs and records them on the target environment; this repository contains no evidence of a production deployment, backup/restore, HTTPS/cookie setup, or production secrets.
+
+### Verified in repository, local checks, and CI
+- [x] Dependencies installed from lockfiles. (`composer.lock` and `package-lock.json`; CI runs `composer install` and `npm ci`.)
+- [x] Frontend production build succeeds. (`npm run build` passed locally and in CI.)
+- [x] Tests and static checks pass. (`php artisan test --compact`: 327 passed, 2517 assertions; `AcceptanceJourneyTest`: 3 passed, 248 assertions; `npm run typecheck`; `vendor/bin/pint --dirty --format agent` locally and `vendor/bin/pint --test` in CI.)
+- [x] Migrations apply cleanly to a fresh PostgreSQL 17 database. (`php artisan migrate --force` in CI; migrations are additive/reversible in the repo, but production migration review and pre-migration backup remain unchecked below.)
+- [x] Operational/security configuration behavior is covered by tests. (`OperationalReadinessTest` covers `/up`, scheduler tasks, `QueueBusy` warning, and notification retries/backoff; `SecurityReviewTest` covers headers, rate limits, and abuse logging. This is code/test evidence only, not live infrastructure verification.)
+
+### Requires human action in the production environment
+- [ ] Migration SQL reviewed and production backup taken before running `php artisan migrate --force`. (No production access or backup was performed.)
+- [ ] Production environment uses `APP_ENV=production` and `APP_DEBUG=false`. (Documented baseline only; production environment was not inspected.)
+- [ ] HTTPS and secure cookies are configured and verified (`APP_URL=https://...`, `SESSION_SECURE_COOKIE=true`). (Code default exists in `config/session.php`, but live TLS/cookie behavior was not verified.)
+- [ ] `TRUSTED_PROXIES` is set for the production reverse proxy (or intentionally left empty). (Configuration file exists; production value was not inspected.)
+- [ ] Data retention and account deletion procedure is approved. (Not automated; requires human/legal approval before launch.)
+- [ ] Queue worker and scheduler are configured and running in production. (Supervisor/cron templates are documented; not installed or verified in production.)
+- [ ] Monitoring and health checks are configured in production (`/up`, queue backlog, failed jobs, log alerts). (Endpoint and log signals were tested locally only; external monitoring was not configured.)
+- [ ] Storage permissions and persistent `storage/`/`bootstrap/cache/` are verified. (Not performed on a production host.)
+- [ ] PostgreSQL backup schedule is configured and a restore has been tested. (Documented procedure only; no scheduled backup, backup, or restore was executed.)
+- [ ] Production secrets are stored in the host secret manager and absent from Git. (`.env.example` is committed; the production secret store was not inspected.)
+- [ ] Health/smoke checks pass on staging and production. (Local HTTP acceptance tests pass; no live staging/production smoke test was executed.)
+- [ ] Rollback procedure is confirmed with the release owner. (Documented in this guide; not drilled or confirmed for a live release.)
 
 ## Database migration safety
 Review generated SQL and migration behavior before production. Never run destructive commands on production as an AI-agent convenience action. Production migrations require explicit human approval and backup verification.
