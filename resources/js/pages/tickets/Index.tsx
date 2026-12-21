@@ -32,7 +32,7 @@ const tabClassName = cn(
 
 function tabStyles(isActive: boolean): string {
     return isActive
-        ? `${tabClassName} bg-surface text-ink shadow-xs`
+        ? `${tabClassName} bg-surface text-ink`
         : `${tabClassName} text-muted hover:text-ink`
 }
 
@@ -49,7 +49,7 @@ export default function Index({ tickets, filter, counts }: IndexProps) {
 
                     <nav
                         aria-label="Ticket timeframe"
-                        className="inline-flex flex-wrap items-center gap-1 rounded-lg bg-panel p-1"
+                        className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-line bg-panel p-1"
                     >
                         <Link
                             href="/my/tickets"

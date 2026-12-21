@@ -1,7 +1,6 @@
 import { Link, usePage } from '@inertiajs/react'
 import EventStatusBadge from './EventStatusBadge'
-import { cn } from '../../lib/cn'
-import { focusRingClassName } from '../../lib/styles'
+import { navLinkClassName } from '../../lib/styles'
 import type { EventStatus } from '../../types'
 
 type EventContextNavProps = {
@@ -48,13 +47,7 @@ export default function EventContextNav({ event, links }: EventContextNavProps) 
                             key={item.href}
                             href={item.href}
                             aria-current={active ? 'page' : undefined}
-                            className={cn(
-                                'inline-flex min-h-11 items-center rounded-lg px-3 py-2 transition-colors',
-                                active
-                                    ? 'bg-brand-soft text-brand-soft-ink'
-                                    : 'text-muted hover:bg-panel hover:text-ink',
-                                focusRingClassName,
-                            )}
+                            className={navLinkClassName(active)}
                         >
                             {item.label}
                         </Link>

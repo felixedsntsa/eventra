@@ -1,6 +1,5 @@
 import { Link, usePage } from '@inertiajs/react'
-import { cn } from '../../lib/cn'
-import { focusRingClassName } from '../../lib/styles'
+import { navLinkClassName } from '../../lib/styles'
 
 const items = [
     { href: '/admin', label: 'Overview' },
@@ -26,13 +25,7 @@ export default function AdminNav() {
                         key={item.href}
                         href={item.href}
                         aria-current={active ? 'page' : undefined}
-                        className={cn(
-                            'inline-flex min-h-11 items-center rounded-lg px-3 py-2 text-sm font-medium transition-colors',
-                            active
-                                ? 'bg-brand-soft text-brand-soft-ink'
-                                : 'text-muted hover:bg-panel hover:text-ink',
-                            focusRingClassName,
-                        )}
+                        className={navLinkClassName(active)}
                     >
                         {item.label}
                     </Link>

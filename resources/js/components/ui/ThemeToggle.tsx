@@ -85,12 +85,12 @@ export default function ThemeToggle() {
     return (
         <button
             type="button"
-            aria-label="Dark mode"
+            aria-label={label}
             aria-pressed={isDark}
             title={label}
             onClick={toggleTheme}
             className={cn(
-                'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-line bg-surface text-muted shadow-xs transition-colors hover:bg-panel hover:text-ink',
+                'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-control-line bg-surface text-muted transition-colors hover:bg-panel hover:text-ink',
                 focusRingClassName,
             )}
         >

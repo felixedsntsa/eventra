@@ -1,16 +1,9 @@
 import { Head, Link, usePage } from '@inertiajs/react'
-import EventraLogo from '../components/EventraLogo'
+import SiteHeader from '../components/SiteHeader'
 import Alert from '../components/ui/Alert'
 import { buttonClassName } from '../components/ui/Button'
-import ThemeToggle from '../components/ui/ThemeToggle'
-import { cn } from '../lib/cn'
-import { focusRingClassName, inlineLinkClassName } from '../lib/styles'
+import { inlineLinkClassName } from '../lib/styles'
 import type { SharedProps } from '../types'
-
-const landingNavLinkClassName = cn(
-    'inline-flex min-h-11 items-center rounded-lg px-3 py-2 text-sm font-medium text-muted transition-colors hover:bg-panel hover:text-ink',
-    focusRingClassName,
-)
 
 const WORKFLOW_STEPS = [
     {
@@ -57,79 +50,12 @@ export default function Home() {
 
             <a
                 href="#main-content"
-                className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-ink focus:shadow-sm focus:outline focus:outline-2 focus:outline-focus"
+                className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-ink focus:outline focus:outline-2 focus:outline-focus"
             >
                 Skip to main content
             </a>
 
-            <header className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
-                <Link
-                    href="/"
-                    className={cn('inline-flex items-center rounded-lg', focusRingClassName)}
-                    aria-label="Eventra home"
-                >
-                    <EventraLogo className="h-8 w-auto sm:h-9" />
-                </Link>
-
-                <nav aria-label="Primary" className="flex flex-wrap items-center gap-1 text-sm font-medium sm:gap-2">
-                    <Link href="/events" className={landingNavLinkClassName}>
-                        Explore events
-                    </Link>
-
-                    {user === null ? (
-                        <>
-                            <Link href="/login" className={landingNavLinkClassName}>
-                                Sign in
-                            </Link>
-                            <Link href="/register" className={buttonClassName({ className: 'px-3.5' })}>
-                                Create account
-                            </Link>
-                        </>
-                    ) : (
-                        <>
-                            {user.email_verified && (
-                                <Link href="/my/tickets" className={landingNavLinkClassName}>
-                                    My tickets
-                                </Link>
-                            )}
-
-                            {user.email_verified && user.has_organizer_profile && (
-                                <Link href="/organizer" className={landingNavLinkClassName}>
-                                    Organizer
-                                </Link>
-                            )}
-
-                            {user.email_verified && !user.has_organizer_profile && (
-                                <Link href="/organizer/onboarding" className={landingNavLinkClassName}>
-                                    Become an organizer
-                                </Link>
-                            )}
-
-                            {user.is_platform_admin && (
-                                <Link href="/admin" className={landingNavLinkClassName}>
-                                    Admin
-                                </Link>
-                            )}
-
-                            <span className="hidden px-2 text-subtle md:inline" translate="no">
-                                {user.name}
-                            </span>
-
-                            <Link
-                                href="/logout"
-                                method="post"
-                                as="button"
-                                type="button"
-                                className={buttonClassName({ variant: 'secondary', className: 'px-3.5' })}
-                            >
-                                Log out
-                            </Link>
-                        </>
-                    )}
-
-                    <ThemeToggle />
-                </nav>
-            </header>
+            <SiteHeader />
 
             {user !== null && !user.email_verified && (
                 <div className="mx-auto w-full max-w-6xl px-4 pb-2 sm:px-6">
@@ -235,7 +161,7 @@ export default function Home() {
 
                     <section
                         aria-labelledby="workflow-heading"
-                        className="rounded-2xl border border-line bg-surface p-6 shadow-sm sm:p-8"
+                        className="rounded-xl border border-line bg-surface p-6 sm:p-8"
                     >
                         <h2 id="workflow-heading" className="text-sm font-semibold text-ink-soft">
                             How Eventra works
@@ -244,7 +170,7 @@ export default function Home() {
                         <ol className="mt-6 space-y-6">
                             {WORKFLOW_STEPS.map((step) => (
                                 <li key={step.number} className="flex gap-4">
-                                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-accent-line bg-accent-soft text-xs font-semibold text-accent-ink tabular-nums">
+                                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-line bg-panel text-xs font-semibold text-muted tabular-nums">
                                         {step.number}
                                     </span>
                                     <div className="min-w-0">
@@ -257,7 +183,7 @@ export default function Home() {
                     </section>
                 </section>
 
-                <section aria-labelledby="guarantees-heading" className="border-y border-line bg-surface/60">
+                <section aria-labelledby="guarantees-heading" className="border-y border-line bg-surface">
                     <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6 sm:py-14">
                         <h2 id="guarantees-heading" className="text-lg font-semibold tracking-tight sm:text-xl">
                             Built for reliable entry

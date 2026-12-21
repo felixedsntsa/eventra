@@ -19,6 +19,7 @@ class RegistrationConfirmationNotificationTest extends TestCase
     public function test_successful_registration_queues_confirmation_email_with_safe_ticket_details(): void
     {
         Notification::fake();
+        $this->travelTo(Carbon::parse('2026-12-19 12:00:00', 'UTC'));
 
         $event = $this->openEvent([
             'title' => 'Campus Hackathon',

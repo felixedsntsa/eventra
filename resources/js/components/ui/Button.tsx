@@ -5,12 +5,10 @@ import { focusRingClassName } from '../../lib/styles'
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'destructive'
 
 const VARIANTS: Record<ButtonVariant, string> = {
-    primary: 'bg-brand-solid text-white shadow-xs hover:bg-brand-solid-hover',
-    secondary:
-        'border border-control-line bg-surface text-ink-soft shadow-xs hover:bg-panel',
+    primary: 'bg-brand-solid text-white hover:bg-brand-solid-hover',
+    secondary: 'border border-control-line bg-surface text-ink-soft hover:bg-panel',
     ghost: 'text-muted hover:bg-panel hover:text-ink',
-    destructive:
-        'border border-danger-line bg-surface text-danger-ink shadow-xs hover:bg-danger-soft',
+    destructive: 'border border-danger-line bg-surface text-danger-ink hover:bg-danger-soft',
 }
 
 const BASE = cn(
